@@ -3,10 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>筆算ブレイド４年</title>
-  <meta property="og:title" content="筆算ブレイド４年">
-    <meta property="og:description" content="【４年算数】わり算の筆算を解きながら進む冒険ゲームです。">
-    <meta property="og:type" content="website">
+  <title>筆算ブレイド ４年 ～龍神のわり算～</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
@@ -3311,7 +3308,8 @@
       const cy = state.divProblem.cycles[state.currentCycleIdx];
       const isTwoDigitDivisor = state.divProblem.divisor >= 10;
       state.focusedField = 'prod';
-      state.focusedSubPos = isTwoDigitDivisor ? (cy.prodStr.length - 1) : 0;
+      // くり上がりメモと同じ桁（十の位＝右から2番目）へフォーカス
+      state.focusedSubPos = isTwoDigitDivisor ? Math.max(0, cy.prodStr.length - 2) : 0;
       renderDivisionBoard();
     }
 
@@ -3327,7 +3325,8 @@
         if (num >= 1 && num <= 9) {
           inp.carry = String(num);
           state.focusedField = 'prod';
-          state.focusedSubPos = isTwoDigitDivisor ? (cy.prodStr.length - 1) : 0;
+          // くり上がりメモを入力した桁（十の位＝右から2番目）へフォーカスを移動
+          state.focusedSubPos = isTwoDigitDivisor ? Math.max(0, cy.prodStr.length - 2) : 0;
         }
       } else if (state.focusedField === 'q') {
         inp.q = String(num);
