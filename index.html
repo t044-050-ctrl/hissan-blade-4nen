@@ -1,0 +1,4160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>筆算ブレイド ４年 ～龍神のわり算～</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #050811;
+      color: #ffffff;
+      font-family: 'DotGothic16', monospace;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 16:9 ワイドスクリーン固定コンテナ（Chromebook対応） */
+    #gameViewport {
+      position: relative;
+      width: min(100vw, calc(100vh * (16 / 9)));
+      height: min(100vh, calc(100vw * (9 / 16)));
+      aspect-ratio: 16 / 9;
+      background-color: #000000;
+      border: 3px solid #334155;
+      border-radius: 12px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.95);
+      overflow: hidden;
+      container-type: inline-size;
+    }
+
+    /* ドラクエ風二重線ウィンドウ */
+    .dq-window {
+      background-color: rgba(0, 0, 0, 0.93);
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 2px #000000, inset 0 0 0 4px #ffffff, 0 4px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .dq-window.danger {
+      border-color: #ef4444;
+      box-shadow: inset 0 0 0 2px #000000, inset 0 0 0 4px #ef4444;
+      color: #fca5a5;
+    }
+    .dq-window.caution {
+      border-color: #facc15;
+      box-shadow: inset 0 0 0 2px #000000, inset 0 0 0 4px #facc15;
+      color: #fef08a;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+    .dq-cursor {
+      display: inline-block;
+      animation: blink 0.85s infinite;
+    }
+
+    @keyframes encounterFlash {
+      0% { background-color: #ffffff; opacity: 0.95; }
+      20% { background-color: #000000; opacity: 0.92; }
+      40% { background-color: #ffffff; opacity: 0.95; }
+      60% { background-color: #000000; opacity: 0.95; }
+      80% { background-color: #ffffff; opacity: 0.8; }
+      100% { background-color: transparent; opacity: 0; }
+    }
+    .anim-encounter {
+      animation: encounterFlash 0.52s steps(2, end) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 0); }
+      40% { transform: translate(8px, 0); }
+      60% { transform: translate(-6px, 0); }
+      80% { transform: translate(6px, 0); }
+    }
+    .anim-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .anim-float {
+      animation: float 2.2s ease-in-out infinite;
+    }
+
+    @keyframes flashRed {
+      0%, 100% { background-color: transparent; }
+      50% { background-color: rgba(239, 68, 68, 0.45); }
+    }
+    .flash-damage {
+      animation: flashRed 0.35s ease-out;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-12px, 6px); }
+      30% { transform: translate(12px, -6px); }
+      45% { transform: translate(-10px, -4px); }
+      60% { transform: translate(10px, 5px); }
+      75% { transform: translate(-6px, 3px); }
+      90% { transform: translate(6px, -2px); }
+    }
+    .anim-screen-shake {
+      animation: screenShake 0.42s ease-in-out;
+    }
+
+    @keyframes enemyDefeat {
+      0% { opacity: 1; transform: scale(1) rotate(0deg); }
+      75% { opacity: 0.85; transform: scale(0.35) rotate(540deg); }
+      100% { opacity: 0; transform: scale(0) rotate(720deg); }
+    }
+    .anim-enemy-defeat {
+      animation: enemyDefeat 0.8s ease-in forwards !important;
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .star-twinkle {
+      animation: starTwinkle 2s ease-in-out infinite;
+    }
+
+    /* わり算の筆算セル（大きく見やすいサイズに拡大） */
+    .div-cell {
+      width: 3.15cqw;
+      height: 3.15cqw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1cqw;
+      line-height: 1;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .div-cell-sm {
+      width: 2.65cqw;
+      height: 2.65cqw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75cqw;
+      line-height: 1;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .div-slot {
+      border: 2px solid #475569;
+      border-radius: 5px;
+      background-color: #0f172a;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    .div-slot.focused {
+      border-color: #facc15;
+      background-color: #1e293b;
+      box-shadow: 0 0 11px rgba(250, 204, 21, 0.85);
+      transform: scale(1.04);
+    }
+    .div-slot.step-q {
+      border-color: #38bdf8;
+    }
+    .div-slot.step-p {
+      border-color: #fb923c;
+    }
+    .div-slot.step-r {
+      border-color: #34d399;
+    }
+
+    /* くり上がりメモ用の小さな枠 */
+    .carry-slot {
+      width: 1.55cqw;
+      height: 1.55cqw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1cqw;
+      line-height: 1;
+      border: 1.5px dashed #fb923c;
+      border-radius: 4px;
+      background-color: rgba(251, 146, 60, 0.14);
+      color: #fdba74;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    .carry-slot.focused {
+      border: 2px solid #facc15;
+      background-color: #431407;
+      color: #fde047;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.85);
+      transform: scale(1.1);
+    }
+
+    .retro-btn {
+      transition: transform 0.06s;
+      cursor: pointer;
+    }
+    .retro-btn:active {
+      transform: scale(0.94);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 16:9 ワイドスクリーンメインコンテナ -->
+  <div id="gameViewport">
+
+    <!-- 画面全体フラッシュオーバーレイ -->
+    <div id="screenOverlay" class="absolute inset-0 pointer-events-none z-50"></div>
+
+    <!-- ==================== モード0：タイトル画面 ==================== -->
+    <div id="modeTitle" class="relative w-full h-full flex flex-col items-center justify-center p-[2.5cqw] bg-gradient-to-b from-slate-950 via-indigo-950 to-black text-center">
+      <div class="absolute inset-0 pointer-events-none opacity-65">
+        <div class="star-twinkle absolute top-[14%] left-[12%] text-amber-300 text-[1.8cqw]">✦</div>
+        <div class="star-twinkle absolute top-[22%] right-[16%] text-cyan-300 text-[2.2cqw]" style="animation-delay:0.4s">★</div>
+        <div class="star-twinkle absolute bottom-[24%] left-[20%] text-purple-300 text-[1.6cqw]" style="animation-delay:0.9s">✦</div>
+        <div class="star-twinkle absolute bottom-[16%] right-[18%] text-amber-200 text-[2cqw]" style="animation-delay:1.3s">★</div>
+      </div>
+
+      <div class="relative z-10 flex flex-col items-center max-w-[72cqw] w-full">
+        <div class="text-[1.25cqw] text-cyan-300 tracking-widest mb-[0.4cqw]">小学4年生の 算数ぼうけんRPG</div>
+        <h1 class="text-[3.8cqw] font-bold text-amber-300 drop-shadow-[0_4px_0_#78350f] tracking-wider leading-tight mb-[0.4cqw]">
+          ⚔️ 筆算ブレイド ⚔️<br>４年
+        </h1>
+        <div class="text-[1.65cqw] text-white font-bold mb-[1.8cqw]">～ 龍神のわり算 と 5つの 龍島 ～</div>
+
+        <div class="dq-window w-[36cqw] p-[1.5cqw] flex flex-col gap-[0.8cqw] text-left">
+          <button onclick="startNewGame()" class="hover:bg-slate-800 px-[1cqw] py-[0.55cqw] rounded text-[1.45cqw] font-bold text-amber-300 flex items-center gap-[0.6cqw] retro-btn">
+            <span class="dq-cursor">▶</span> はじめから
+          </button>
+          <button id="btnTitleContinue" onclick="continueSavedGame()" class="hover:bg-slate-800 px-[1cqw] py-[0.55cqw] rounded text-[1.45cqw] font-bold text-white flex items-center justify-between retro-btn">
+            <span>▶ つづきから</span>
+            <span id="titleSaveSummary" class="text-[0.98cqw] text-cyan-300"></span>
+          </button>
+          <button onclick="openSpellInputModal()" class="hover:bg-slate-800 px-[1cqw] py-[0.55cqw] rounded text-[1.45cqw] font-bold text-emerald-300 flex items-center gap-[0.6cqw] retro-btn">
+            <span>▶ ふっかつのじゅもん</span>
+          </button>
+        </div>
+
+        <p class="text-[1.02cqw] text-slate-400 mt-[1.2cqw]">
+          ※ ほかの Chromebookへ データを うつしたいときは「ふっかつのじゅもん」が つかえます
+        </p>
+      </div>
+    </div>
+
+    <!-- ==================== モード1：2Dフィールド・町・洞窟探検 ==================== -->
+    <div id="modeMap" class="hidden relative w-full h-full">
+      <canvas id="mapCanvas" class="w-full h-full block"></canvas>
+
+      <!-- 上部HUD全体（3カラム横並びレイアウト） -->
+      <div class="absolute top-[2.2%] left-[1.6%] right-[1.6%] flex items-start justify-between gap-[1cqw] pointer-events-none z-10">
+
+        <!-- 左上：ゆうしゃステータスウィンドウ -->
+        <div id="mapStatusWin" class="dq-window p-[1cqw] w-[24.5cqw] shrink-0 pointer-events-auto">
+          <div class="flex items-center justify-between border-b border-slate-600 pb-[0.3cqw] mb-[0.3cqw]">
+            <div>
+              <div id="hudTitle" class="text-[0.95cqw] text-cyan-300 leading-none">みならい龍剣士</div>
+              <div class="text-[1.4cqw] font-bold text-amber-300">ゆうしゃ</div>
+            </div>
+            <div class="text-right">
+              <span class="text-[1.15cqw] bg-slate-800 px-[0.6cqw] py-[0.15cqw] rounded border border-slate-600">Lv.<span id="hudLv">1</span></span>
+              <div class="text-[0.9cqw] text-slate-400 mt-[0.15cqw]">つぎ: <span id="hudNextExp">20</span></div>
+            </div>
+          </div>
+          <div class="space-y-[0.28cqw] text-[1.12cqw]">
+            <div class="flex items-center justify-between gap-[0.5cqw]">
+              <span class="shrink-0">HP</span>
+              <div class="flex items-center gap-[0.45cqw]">
+                <div class="w-[6.2cqw] h-[0.75cqw] bg-slate-800 rounded-full overflow-hidden border border-slate-500">
+                  <div id="hudHpBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%;"></div>
+                </div>
+                <span class="shrink-0"><span id="hudHp">40</span>/<span id="hudMaxHp">40</span></span>
+              </div>
+            </div>
+            <div class="flex justify-between">
+              <span>MP</span>
+              <span><span id="hudMp">15</span> / <span id="hudMaxMp">15</span></span>
+            </div>
+            <div class="flex justify-between text-amber-200">
+              <span>G (おかね)</span>
+              <span><span id="hudGold">30</span> G</span>
+            </div>
+            <div class="flex justify-between text-emerald-300 text-[0.98cqw] pt-[0.2cqw] border-t border-slate-700">
+              <span>ぶき</span>
+              <span id="hudWeapon">ひのきのぼう</span>
+            </div>
+            <div class="flex justify-between text-sky-300 text-[0.98cqw]">
+              <span>たて</span>
+              <span id="hudShield">ぬののふく</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上部中央：現在のワールド＆エリア表示バナー -->
+        <div class="dq-window px-[1.2cqw] py-[0.55cqw] text-center flex-1 max-w-[42cqw] pointer-events-auto">
+          <div id="worldBadge" class="text-[0.9cqw] text-cyan-300 tracking-wider">【1ばんめの せかい】風龍の 緑島</div>
+          <div id="areaName" class="text-[1.3cqw] font-bold text-amber-300">龍爪の群島・風龍の聖域</div>
+          <div id="areaMathDesc" class="text-[0.9cqw] text-slate-200">しゅつだい：(2けた)÷(1けた) わり切れる計算・あまりのある計算</div>
+        </div>
+
+        <!-- 右上：じゅもん・ワールド選択・図鑑・音・ミニマップ -->
+        <div class="flex flex-col items-end gap-[0.5cqw] shrink-0 pointer-events-auto">
+          <div class="flex gap-[0.35cqw]">
+            <button onclick="openSpellShowModal()" class="dq-window px-[0.65cqw] py-[0.4cqw] text-[0.96cqw] text-emerald-300 hover:bg-slate-800 retro-btn">
+              📜 じゅもん
+            </button>
+            <button onclick="openWorldSelectModal()" class="dq-window px-[0.65cqw] py-[0.4cqw] text-[0.96cqw] text-amber-300 hover:bg-slate-800 retro-btn">
+              🌍 せかい (<span id="hudClearedCount">0</span>/5)
+            </button>
+            <button onclick="openCollectionModal('zukan')" class="dq-window px-[0.65cqw] py-[0.4cqw] text-[0.96cqw] hover:bg-slate-800 retro-btn">
+              📖 ずかん (<span id="hudZukan">0</span>/18)
+            </button>
+            <button id="btnSound" onclick="toggleSound()" class="dq-window px-[0.6cqw] py-[0.4cqw] text-[0.96cqw] hover:bg-slate-800 retro-btn">
+              🔊
+            </button>
+          </div>
+          <div id="minimapBox" class="dq-window p-[0.35cqw]">
+            <canvas id="minimapCanvas" width="144" height="108" class="w-[11.5cqw] h-[8.6cqw] block rounded"></canvas>
+            <div id="minimapLabel" class="text-[0.82cqw] text-center text-slate-300 mt-[0.12cqw]">龍爪群島ちず</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 左下：マップイベント・会話メッセージウィンドウ -->
+      <div id="mapLogWin" class="dq-window absolute bottom-[2.2%] left-[1.6%] w-[55cqw] p-[1.1cqw] z-10">
+        <p id="mapMessage" class="text-[1.25cqw] leading-snug text-white">
+          やじるしキー（または 右下の ボタン）で 龍神の群島を ぼうけんしよう！<br>
+          <span class="text-amber-300 text-[1.08cqw]">※ 右上の「📜 じゅもん」や「やどや」で ふっかつのじゅもん を たしかめられるよ！</span>
+        </p>
+      </div>
+
+      <!-- 右下：タッチ＆マウス対応 十字キーパッド -->
+      <div class="absolute bottom-[2.2%] right-[1.8%] z-10 flex flex-col items-center">
+        <div class="grid grid-cols-3 gap-[0.35cqw] w-[14cqw] h-[14cqw]">
+          <div></div>
+          <button onpointerdown="startMoveDir(0, -1)" onpointerup="stopMoveDir()" onpointerleave="stopMoveDir()"
+            class="dq-window flex items-center justify-center text-[1.7cqw] hover:bg-slate-800 active:bg-amber-500 active:text-black retro-btn">▲</button>
+          <div></div>
+          <button onpointerdown="startMoveDir(-1, 0)" onpointerup="stopMoveDir()" onpointerleave="stopMoveDir()"
+            class="dq-window flex items-center justify-center text-[1.7cqw] hover:bg-slate-800 active:bg-amber-500 active:text-black retro-btn">◀</button>
+          <div class="flex items-center justify-center text-[0.95cqw] text-slate-400">いどう</div>
+          <button onpointerdown="startMoveDir(1, 0)" onpointerup="stopMoveDir()" onpointerleave="stopMoveDir()"
+            class="dq-window flex items-center justify-center text-[1.7cqw] hover:bg-slate-800 active:bg-amber-500 active:text-black retro-btn">▶</button>
+          <div></div>
+          <button onpointerdown="startMoveDir(0, 1)" onpointerup="stopMoveDir()" onpointerleave="stopMoveDir()"
+            class="dq-window flex items-center justify-center text-[1.7cqw] hover:bg-slate-800 active:bg-amber-500 active:text-black retro-btn">▼</button>
+          <div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モード2：16:9 わり算筆算バトル画面 ==================== -->
+    <div id="modeBattle" class="hidden w-full h-full p-[1.6cqw] grid grid-cols-12 gap-[1.4cqw] bg-gradient-to-b from-slate-950 via-slate-900 to-black">
+
+      <!-- 左カラム（5列）：ステータス ＋ モンスター ＋ バトルメッセージ -->
+      <div class="col-span-5 flex flex-col justify-between gap-[1cqw] h-full">
+        <div id="battleStatusWin" class="dq-window p-[0.9cqw]">
+          <div class="flex justify-between items-center text-[1.18cqw] gap-[0.5cqw]">
+            <span class="font-bold text-amber-300 shrink-0">ゆうしゃ Lv.<span id="btlLv">1</span></span>
+            <div class="flex items-center gap-[0.4cqw]">
+              <span>HP:</span>
+              <div class="w-[5.2cqw] h-[0.72cqw] bg-slate-800 rounded-full overflow-hidden border border-slate-500">
+                <div id="btlHpBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%;"></div>
+              </div>
+              <span class="font-bold"><span id="btlHp">40</span>/<span id="btlMaxHp">40</span></span>
+            </div>
+            <span class="shrink-0">MP: <span id="btlMp" class="text-cyan-300 font-bold">15</span>/<span id="btlMaxMp">15</span></span>
+          </div>
+        </div>
+
+        <div id="monsterStageBox" class="dq-window flex-1 flex flex-col items-center justify-between p-[1.1cqw] relative overflow-hidden">
+          <div class="w-full flex justify-between text-[1.05cqw] text-slate-300 z-10">
+            <span id="btlAreaTag" class="bg-slate-800 px-[0.7cqw] py-[0.15cqw] rounded text-amber-300">1ばんめの せかい</span>
+            <span>HP: <span id="enemyHpText">40/40</span></span>
+          </div>
+
+          <div id="monsterSprite" class="my-auto anim-float z-10"></div>
+
+          <div class="w-full text-center z-10">
+            <div id="enemyName" class="text-[1.65cqw] font-bold text-white mb-[0.3cqw]">グリーンワイパーン</div>
+            <div class="w-[75%] mx-auto h-[0.85cqw] bg-slate-800 rounded-full overflow-hidden border border-slate-500">
+              <div id="enemyHpBar" class="h-full bg-rose-500 transition-all duration-300" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dq-window p-[1.1cqw] h-[12.5cqw] flex flex-col justify-center">
+          <p id="battleMessage" class="text-[1.28cqw] leading-relaxed whitespace-pre-line text-white">
+            モンスター が あらわれた！
+          </p>
+        </div>
+      </div>
+
+      <!-- 右カラム（7列）：コマンド選択 OR わり算筆算計算ボード OR 結果 -->
+      <div class="col-span-7 flex flex-col justify-between h-full">
+
+        <!-- A. コマンド選択画面 -->
+        <div id="panelCommand" class="dq-window h-full p-[1.6cqw] flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center border-b border-slate-700 pb-[0.7cqw] mb-[1cqw]">
+              <span class="text-[1.6cqw] font-bold text-amber-300">▶ コマンドを えらぼう！</span>
+              <span class="text-[1.05cqw] text-slate-300">れんぞくせいかい：<span id="btlStreak" class="text-amber-300 font-bold">0</span>かい</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-[1cqw]">
+              <button onclick="selectBattleCommand('attack')" class="border-2 border-white hover:border-amber-300 hover:bg-slate-800 rounded-xl p-[1.2cqw] text-left retro-btn">
+                <div class="text-[1.55cqw] font-bold text-amber-300"><span class="dq-cursor">▶</span> 1. たたかう</div>
+                <div class="text-[1.08cqw] text-slate-300 mt-[0.3cqw]">わり算の ひっ算を といて 龍神剣で こうげき！</div>
+              </button>
+
+              <button onclick="openSpellMenu()" class="border-2 border-white hover:border-cyan-300 hover:bg-slate-800 rounded-xl p-[1.2cqw] text-left retro-btn">
+                <div class="text-[1.55cqw] font-bold text-cyan-300">2. じゅもん</div>
+                <div class="text-[1.08cqw] text-slate-300 mt-[0.3cqw]">かいふく や 龍のブレス まほうを つかう</div>
+              </button>
+
+              <button onclick="selectBattleCommand('defend')" class="border-2 border-white hover:border-emerald-300 hover:bg-slate-800 rounded-xl p-[1.2cqw] text-left retro-btn">
+                <div class="text-[1.55cqw] font-bold text-emerald-300">3. ぼうぎょ</div>
+                <div class="text-[1.08cqw] text-slate-300 mt-[0.3cqw]">やさしい わり算で ダメージを へらす！</div>
+              </button>
+
+              <button onclick="selectBattleCommand('run')" class="border-2 border-white hover:border-slate-400 hover:bg-slate-800 rounded-xl p-[1.2cqw] text-left retro-btn">
+                <div class="text-[1.55cqw] font-bold text-slate-300">4. にげる</div>
+                <div class="text-[1.08cqw] text-slate-400 mt-[0.3cqw]">マップへ もどる（ボスせんは できない）</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- じゅもんサブメニュー -->
+          <div id="spellSubMenu" class="hidden bg-slate-900 border-2 border-cyan-400 rounded-xl p-[1cqw]">
+            <div class="flex justify-between items-center mb-[0.6cqw]">
+              <span class="text-[1.25cqw] font-bold text-cyan-300">✨ どの じゅもんを となえる？</span>
+              <button onclick="closeSpellMenu()" class="text-[1.05cqw] text-slate-400 hover:text-white px-[0.6cqw]">✕ もどる</button>
+            </div>
+            <div id="spellButtonsGrid" class="grid grid-cols-2 gap-[0.7cqw]"></div>
+          </div>
+
+          <div id="commandHintBox" class="bg-slate-900/90 border border-slate-700 rounded-lg p-[1cqw] text-[1.1cqw] text-amber-200">
+            💡 ヒント：わり算の ひっ算は「たてる → かける → ひく」が 1だん できるごとに 連続ダメージが はいるよ！
+          </div>
+        </div>
+
+        <!-- B. わり算筆算入力ボード -->
+        <div id="panelMath" class="hidden dq-window h-full p-[1.2cqw] flex flex-col justify-between">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-[0.45cqw]">
+            <div class="flex items-center gap-[0.6cqw]">
+              <span id="mathBadge" class="bg-amber-400 text-black font-bold px-[0.75cqw] py-[0.15cqw] rounded text-[1.15cqw]">⚔️ こうげき わり算</span>
+              <span id="mathInstruction" class="text-[1.02cqw] text-cyan-300 font-bold">① 商を「たてる」</span>
+            </div>
+            <div id="timerDisplay" class="text-[1.08cqw] font-bold text-emerald-400">⚡ かいしんチャンス中！</div>
+          </div>
+
+          <div id="timeAttackBarWrap" class="hidden w-full h-[0.6cqw] bg-slate-800 rounded-full overflow-hidden border border-purple-400 my-[0.2cqw]">
+            <div id="timeAttackBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-[0.9cqw] items-center my-auto flex-1 py-[0.2cqw]">
+            <!-- 左（7列）：わり算の筆算ボード（大きく拡大表示） -->
+            <div class="col-span-7 flex flex-col items-center justify-between bg-slate-950 p-[0.85cqw] rounded-xl border border-slate-700 h-full overflow-hidden relative">
+
+              <!-- 上部：もとの式 ＋ かけ算メモボタン（2桁わる数用） -->
+              <div class="w-full flex items-center justify-between gap-[0.4cqw]">
+                <div id="originalFormulaText" class="text-[1.15cqw] text-slate-300 bg-slate-900 px-[0.7cqw] py-[0.15cqw] rounded border border-slate-700">
+                  もとの式：72 ÷ 3
+                </div>
+                <button id="btnToggleMultMemo" type="button" onclick="toggleMultMemo()" class="hidden bg-indigo-900 hover:bg-indigo-800 border border-indigo-400 text-indigo-200 px-[0.65cqw] py-[0.15cqw] rounded text-[0.95cqw] font-bold retro-btn">
+                  📝 かけ算メモ
+                </button>
+              </div>
+
+              <!-- 2桁わる数用 かけ算早見メモポップアップ -->
+              <div id="multMemoPopup" class="hidden absolute top-[2.5cqw] right-[0.6cqw] z-20 bg-slate-900/95 border-2 border-indigo-400 rounded-xl p-[0.7cqw] shadow-2xl w-[15.5cqw]">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-[0.25cqw] mb-[0.35cqw]">
+                  <span class="text-[0.95cqw] font-bold text-indigo-300">📝 わる数 × 1〜9</span>
+                  <button type="button" onclick="toggleMultMemo()" class="text-[0.9cqw] text-slate-400 hover:text-white">✕</button>
+                </div>
+                <div id="multMemoList" class="grid grid-cols-2 gap-x-[0.5cqw] gap-y-[0.15cqw] text-[0.98cqw] text-white"></div>
+              </div>
+
+              <!-- 中央：わり算の筆算ステップ表示エリア -->
+              <div id="divisionBoardContainer" class="my-auto flex flex-col items-center justify-center overflow-auto max-w-full max-h-full p-[0.2cqw]">
+              </div>
+
+              <!-- 下部：現在のステップの具体的ヒント -->
+              <div id="divisionStepGuide" class="w-full text-center text-[0.98cqw] text-amber-200 bg-slate-900/90 px-[0.6cqw] py-[0.22cqw] rounded border border-slate-800">
+                上の 黄色いマスに 商（こたえの数字）を たてよう！
+              </div>
+            </div>
+
+            <!-- 右（5列）：コンパクト電卓キーパッド（通常テンキー ／ くり上がり5×2専用パネル切替） -->
+            <div class="col-span-5 flex flex-col justify-center">
+              <!-- 通常テンキー（商・かける・ひく入力時） -->
+              <div id="normalKeypadGrid" class="grid grid-cols-3 gap-[0.42cqw]">
+                <button type="button" onclick="inputDigit(7)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">7</button>
+                <button type="button" onclick="inputDigit(8)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">8</button>
+                <button type="button" onclick="inputDigit(9)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">9</button>
+
+                <button type="button" onclick="inputDigit(4)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">4</button>
+                <button type="button" onclick="inputDigit(5)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">5</button>
+                <button type="button" onclick="inputDigit(6)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">6</button>
+
+                <button type="button" onclick="inputDigit(1)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">1</button>
+                <button type="button" onclick="inputDigit(2)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">2</button>
+                <button type="button" onclick="inputDigit(3)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">3</button>
+
+                <button type="button" onclick="clearDigit()" class="bg-rose-950 hover:bg-rose-900 border-2 border-rose-400 rounded-xl py-[0.78cqw] text-[1.08cqw] font-bold text-rose-200 retro-btn">⌫ けす</button>
+                <button type="button" onclick="inputDigit(0)" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 rounded-xl py-[0.78cqw] text-[1.6cqw] font-bold retro-btn">0</button>
+                <button type="button" onclick="submitCycleStep()" class="bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 rounded-xl py-[0.78cqw] text-[1.18cqw] font-bold text-black retro-btn shadow-lg">きめる！</button>
+              </div>
+
+              <!-- くり上がりメモ専用パネル（5つ×2行） -->
+              <div id="carryKeypadWrap" class="hidden flex flex-col gap-[0.55cqw]">
+                <div class="text-center text-[1.02cqw] font-bold text-orange-300 bg-orange-950/70 border border-orange-400 rounded-lg py-[0.25cqw]">
+                  📝 くり上がりメモ を えらぼう！
+                </div>
+                <div class="grid grid-cols-5 gap-[0.38cqw]">
+                  <button type="button" onclick="inputDigit(1)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">１</button>
+                  <button type="button" onclick="inputDigit(2)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">２</button>
+                  <button type="button" onclick="inputDigit(3)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">３</button>
+                  <button type="button" onclick="inputDigit(4)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">４</button>
+                  <button type="button" onclick="inputDigit(5)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">５</button>
+
+                  <button type="button" onclick="inputDigit(6)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">６</button>
+                  <button type="button" onclick="inputDigit(7)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">７</button>
+                  <button type="button" onclick="inputDigit(8)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">８</button>
+                  <button type="button" onclick="inputDigit(9)" class="bg-orange-950 hover:bg-orange-800 border-2 border-orange-400 rounded-xl py-[0.95cqw] text-[1.5cqw] font-bold text-amber-200 retro-btn">９</button>
+                  <button type="button" onclick="clearDigit()" class="bg-rose-950 hover:bg-rose-900 border-2 border-rose-400 rounded-xl py-[0.95cqw] text-[1.08cqw] font-bold text-rose-200 retro-btn">けす</button>
+                </div>
+                <button type="button" onclick="returnFromCarryFocus()" class="bg-slate-800 hover:bg-slate-700 border border-slate-400 rounded-lg py-[0.38cqw] text-[1.02cqw] font-bold text-cyan-300 retro-btn">
+                  ▶ かける（積）の にゅうりょくへ もどる
+                </button>
+              </div>
+
+              <p class="text-center text-[0.86cqw] text-slate-400 mt-[0.4cqw] leading-tight">
+                1だんの「たてる・かける・ひく」が できたら「きめる！」で こうげき！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- C. バトル終了（通常勝利・敗北・ワールドボス撃破）パネル -->
+        <div id="panelResult" class="hidden dq-window h-full p-[2cqw] flex flex-col items-center justify-center text-center">
+          <div id="resultBanner" class="text-[2.1cqw] font-bold text-amber-300 mb-[1.5cqw]">
+            モンスターを たおした！
+          </div>
+          <button id="btnResultNext" onclick="finishBattleToMap()" class="bg-amber-400 hover:bg-amber-300 text-black font-bold text-[1.55cqw] px-[2.6cqw] py-[1.1cqw] rounded-xl retro-btn">
+            ▶ マップへ もどる（Enter）
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== モード3：ワールドクリア・エンディング画面 ==================== -->
+    <div id="modeEnding" class="hidden relative w-full h-full flex flex-col items-center justify-center p-[2.5cqw] text-center bg-gradient-to-b from-indigo-950 via-slate-950 to-black overflow-hidden">
+      <div class="absolute inset-0 pointer-events-none opacity-60">
+        <div class="star-twinkle absolute top-[12%] left-[15%] text-amber-300 text-[1.8cqw]">✦</div>
+        <div class="star-twinkle absolute top-[20%] right-[18%] text-cyan-300 text-[2.2cqw]" style="animation-delay:0.5s">★</div>
+        <div class="star-twinkle absolute bottom-[22%] left-[22%] text-purple-300 text-[1.6cqw]" style="animation-delay:1s">✦</div>
+        <div class="star-twinkle absolute bottom-[18%] right-[14%] text-amber-200 text-[2cqw]" style="animation-delay:1.4s">★</div>
+      </div>
+
+      <div id="endingBox" class="dq-window relative z-10 w-full max-w-[74cqw] p-[2cqw] flex flex-col items-center">
+        <div id="endingCrown" class="text-[3.4cqw] mb-[0.3cqw]">👑</div>
+        <div id="endingSubTitle" class="text-[1.25cqw] text-cyan-300 font-bold tracking-widest mb-[0.3cqw]">
+          WORLD CLEAR!
+        </div>
+        <h1 id="endingMainTitle" class="text-[2.4cqw] font-bold text-amber-300 mb-[1cqw]">
+          1ばんめの せかい「風龍の 緑島」クリア！
+        </h1>
+
+        <p id="endingStoryText" class="text-[1.28cqw] leading-relaxed text-white whitespace-pre-line mb-[1.3cqw] max-w-[64cqw]">
+          風龍シルフィードを たおし、龍爪の群島に へいわが もどった！
+        </p>
+
+        <div class="w-full bg-slate-900/90 border-2 border-amber-300/60 rounded-xl p-[1cqw] mb-[1.4cqw] grid grid-cols-4 gap-[0.8cqw] text-center">
+          <div>
+            <div class="text-[0.95cqw] text-slate-400">ゆうしゃの レベル</div>
+            <div class="text-[1.5cqw] font-bold text-amber-300">Lv.<span id="endLv">1</span></div>
+          </div>
+          <div>
+            <div class="text-[0.95cqw] text-slate-400">といた ひっ算の 数</div>
+            <div class="text-[1.5cqw] font-bold text-emerald-300"><span id="endCorrect">0</span> もん</div>
+          </div>
+          <div>
+            <div class="text-[0.95cqw] text-slate-400">さいだい れんぞく</div>
+            <div class="text-[1.5cqw] font-bold text-cyan-300"><span id="endStreak">0</span> れんぞく</div>
+          </div>
+          <div>
+            <div class="text-[0.95cqw] text-slate-400">かいしんの いちげき</div>
+            <div class="text-[1.5cqw] font-bold text-rose-300"><span id="endCrit">0</span> かい</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-[1cqw]">
+          <button onclick="downloadCertificateImage()" class="bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-[1.4cqw] px-[2cqw] py-[0.9cqw] rounded-xl retro-btn shadow-lg">
+            📸 ひょうしょうじょうを ほぞんする
+          </button>
+          <button id="btnEndingProceed" onclick="proceedAfterEnding()" class="bg-amber-400 hover:bg-amber-300 text-black font-bold text-[1.4cqw] px-[2.2cqw] py-[0.9cqw] rounded-xl retro-btn shadow-lg">
+            ▶ つぎの せかいへ たびだつ！（Enter）
+          </button>
+        </div>
+        <div id="certSaveFeedback" class="text-[1.05cqw] text-emerald-300 font-bold h-[1.5cqw] mt-[0.55cqw]"></div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダルA：ふっかつのじゅもん【発行・確認】 ==================== -->
+    <div id="modalSpellShow" class="hidden absolute inset-0 bg-black/88 z-40 flex items-center justify-center p-[2.2cqw]">
+      <div class="dq-window w-full max-w-[66cqw] p-[1.8cqw] text-center">
+        <div class="flex justify-between items-center border-b border-slate-600 pb-[0.6cqw] mb-[1cqw]">
+          <h2 class="text-[1.6cqw] font-bold text-amber-300">📜 ふっかつのじゅもん（４年）</h2>
+          <button onclick="closeSpellShowModal()" class="bg-slate-800 hover:bg-slate-700 px-[1cqw] py-[0.3cqw] rounded border border-white text-[1.1cqw] retro-btn">✕ とじる (Esc)</button>
+        </div>
+
+        <p class="text-[1.18cqw] text-white mb-[0.9cqw]">
+          これまでの ぼうけんの きろくを じゅもんに したぞ！<br>
+          <span class="text-slate-300 text-[1.02cqw]">この ひらがな 24もじを メモするか コピーしておけば、ほかの Chromebookでも つづきから あそべるよ！</span>
+        </p>
+
+        <div id="spellOutputBox" class="bg-slate-900 border-2 border-amber-300 rounded-xl p-[1.2cqw] text-[1.9cqw] font-bold text-amber-300 tracking-widest mb-[1cqw] select-all">
+          あいうえお かきくけこ さしすせそ たちつてと なにぬね
+        </div>
+
+        <div class="flex items-center justify-center gap-[1cqw]">
+          <button onclick="copySpellToClipboard()" class="bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-[1.25cqw] px-[1.8cqw] py-[0.65cqw] rounded-xl retro-btn">
+            📋 じゅもんを コピーする
+          </button>
+          <button onclick="returnToTitleFromMap()" class="bg-slate-800 hover:bg-slate-700 border border-slate-400 text-white font-bold text-[1.15cqw] px-[1.4cqw] py-[0.65cqw] rounded-xl retro-btn">
+            タイトルへ もどる
+          </button>
+        </div>
+        <div id="spellCopyFeedback" class="mt-[0.7cqw] text-[1.1cqw] text-cyan-300 h-[1.5cqw]"></div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダルB：ふっかつのじゅもん【入力・復元】 ==================== -->
+    <div id="modalSpellInput" class="hidden absolute inset-0 bg-black/90 z-40 flex items-center justify-center p-[2.2cqw]">
+      <div class="dq-window w-full max-w-[66cqw] p-[1.8cqw] text-center">
+        <div class="flex justify-between items-center border-b border-slate-600 pb-[0.6cqw] mb-[1cqw]">
+          <h2 class="text-[1.6cqw] font-bold text-emerald-300">🔮 ふっかつのじゅもんを いれる（４年）</h2>
+          <button onclick="closeSpellInputModal()" class="bg-slate-800 hover:bg-slate-700 px-[1cqw] py-[0.3cqw] rounded border border-white text-[1.1cqw] retro-btn">✕ もどる (Esc)</button>
+        </div>
+
+        <p class="text-[1.15cqw] text-slate-200 mb-[0.9cqw]">
+          ひらがな 24もじの「ふっかつのじゅもん」を にゅうりょく（または はりつけ）してね！
+        </p>
+
+        <input id="spellInputField" type="text" maxlength="40" placeholder="ここに ふっかつのじゅもん を いれてね"
+          class="w-full bg-slate-900 border-2 border-emerald-400 rounded-xl px-[1.2cqw] py-[0.9cqw] text-[1.6cqw] text-center text-amber-300 font-bold tracking-widest focus:outline-none mb-[0.9cqw]" />
+
+        <div id="spellInputError" class="text-[1.25cqw] font-bold text-rose-400 h-[1.8cqw] mb-[0.7cqw]"></div>
+
+        <button onclick="submitResurrectionSpell()" class="bg-amber-400 hover:bg-amber-300 text-black font-bold text-[1.45cqw] px-[2.4cqw] py-[0.8cqw] rounded-xl retro-btn shadow-lg">
+          ✨ この じゅもんで ふっかつする！
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル1：龍神の鍛冶屋・防具屋ショップ ==================== -->
+    <div id="modalShop" class="hidden absolute inset-0 bg-black/85 z-40 flex items-center justify-center p-[2.5cqw]">
+      <div class="dq-window w-full max-w-[68cqw] p-[1.8cqw]">
+        <div class="flex justify-between items-center border-b border-slate-600 pb-[0.7cqw] mb-[1cqw]">
+          <div>
+            <h2 id="shopTitle" class="text-[1.65cqw] font-bold text-amber-300">⚔️ 龍神の かじ屋・ぼうぐ屋</h2>
+            <p class="text-[1.08cqw] text-slate-300">「いらっしゃい！ 龍神の 試練に 勝つには 強力な 龍剣と うろこのたてが ひつようだぞ！」</p>
+          </div>
+          <div class="text-right">
+            <div class="text-[1.3cqw] text-amber-300 font-bold mb-[0.3cqw]">しょじきん：<span id="shopGold">0</span> G</div>
+            <button onclick="closeShop()" class="bg-slate-800 hover:bg-slate-700 px-[1cqw] py-[0.35cqw] rounded border border-white text-[1.1cqw] retro-btn">✕ でる (Esc)</button>
+          </div>
+        </div>
+
+        <div id="shopItemsGrid" class="grid grid-cols-2 gap-[0.9cqw]"></div>
+        <div id="shopFeedback" class="mt-[1cqw] text-[1.15cqw] text-emerald-300 h-[1.8cqw]"></div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル2：ワールド選択モーダル ==================== -->
+    <div id="modalWorldSelect" class="hidden absolute inset-0 bg-black/88 z-40 flex items-center justify-center p-[2cqw]">
+      <div class="dq-window w-full max-w-[74cqw] p-[1.8cqw]">
+        <div class="flex justify-between items-center border-b border-slate-600 pb-[0.7cqw] mb-[1cqw]">
+          <div>
+            <h2 class="text-[1.65cqw] font-bold text-amber-300">🌍 ぼうけんする 龍島を えらぶ</h2>
+            <p class="text-[1.05cqw] text-slate-300">クリアした 龍島や、あたらしく ひらかれた 龍島へ いつでも いどう できるよ！</p>
+          </div>
+          <button onclick="closeWorldSelectModal()" class="bg-slate-800 hover:bg-slate-700 px-[1cqw] py-[0.35cqw] rounded border border-white text-[1.15cqw] retro-btn">✕ とじる (Esc)</button>
+        </div>
+
+        <div id="worldSelectGrid" class="space-y-[0.75cqw]"></div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル3：モンスター図鑑＆実績メダル ==================== -->
+    <div id="modalCollection" class="hidden absolute inset-0 bg-black/88 z-40 flex items-center justify-center p-[2cqw]">
+      <div class="dq-window w-full max-w-[78cqw] h-[88%] p-[1.6cqw] flex flex-col">
+        <div class="flex justify-between items-center border-b border-slate-600 pb-[0.7cqw] mb-[0.9cqw]">
+          <div class="flex gap-[0.8cqw]">
+            <button id="tabZukanBtn" onclick="switchCollectionTab('zukan')" class="px-[1.2cqw] py-[0.4cqw] rounded font-bold text-[1.25cqw] bg-amber-400 text-black retro-btn">
+              📖 龍族ずかん
+            </button>
+            <button id="tabMedalBtn" onclick="switchCollectionTab('medal')" class="px-[1.2cqw] py-[0.4cqw] rounded font-bold text-[1.25cqw] bg-slate-800 text-white border border-slate-500 retro-btn">
+              🏅 じっせきメダル
+            </button>
+          </div>
+          <div class="flex items-center gap-[0.8cqw]">
+            <button onclick="resetSaveData()" class="text-[0.95cqw] text-rose-400 hover:underline px-[0.5cqw]">データをさいしょから</button>
+            <button onclick="closeCollectionModal()" class="bg-slate-800 hover:bg-slate-700 px-[1.1cqw] py-[0.35cqw] rounded border border-white text-[1.15cqw] retro-btn">✕ とじる (Esc)</button>
+          </div>
+        </div>
+
+        <div id="zukanContent" class="flex-1 overflow-y-auto pr-[0.4cqw]">
+          <div id="zukanGrid" class="grid grid-cols-4 gap-[0.8cqw]"></div>
+        </div>
+
+        <div id="medalContent" class="hidden flex-1 overflow-y-auto pr-[0.4cqw]">
+          <div class="bg-slate-900 border border-slate-700 rounded-lg p-[0.8cqw] mb-[0.9cqw] flex justify-around text-[1.15cqw]">
+            <span>せいかい数：<strong id="statTotalCorrect" class="text-amber-300">0</strong>もん</span>
+            <span>さいだいれんぞく：<strong id="statMaxStreak" class="text-emerald-300">0</strong>れんぞく</span>
+            <span>かいしん数：<strong id="statCritCount" class="text-cyan-300">0</strong>かい</span>
+          </div>
+          <div id="medalGrid" class="grid grid-cols-2 gap-[0.8cqw]"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 8bit Chiptune サウンドエンジン (Web Audio API)
+    // =========================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, duration, delay = 0, vol = 0.1) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + duration);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      step: () => playTone(165, 'triangle', 0.035, 0, 0.045),
+      bump: () => playTone(95, 'square', 0.07, 0, 0.08),
+      beep: () => playTone(880, 'square', 0.07, 0, 0.08),
+      cursor: () => playTone(660, 'square', 0.05, 0, 0.06),
+      comboHit: () => {
+        playTone(587.33, 'square', 0.07, 0, 0.14);
+        playTone(880, 'square', 0.11, 0.05, 0.14);
+      },
+      error: () => {
+        playTone(150, 'sawtooth', 0.14, 0, 0.14);
+        playTone(110, 'sawtooth', 0.2, 0.12, 0.14);
+      },
+      stairs: () => {
+        [440, 392, 349.23, 329.63].forEach((n, i) => playTone(n, 'triangle', 0.09, i * 0.07, 0.11));
+      },
+      buy: () => {
+        [659.25, 880, 1174.66].forEach((n, i) => playTone(n, 'square', 0.1, i * 0.07, 0.12));
+      },
+      chest: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'square', 0.14, i * 0.09, 0.12));
+      },
+      inn: () => {
+        const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+        const times = [0, 0.13, 0.26, 0.39, 0.52, 0.68];
+        notes.forEach((n, i) => playTone(n, 'triangle', 0.22, times[i], 0.14));
+      },
+      encounter: () => {
+        for (let i = 0; i < 6; i++) {
+          playTone(300 + i * 95, 'sawtooth', 0.075, i * 0.055, 0.14);
+        }
+      },
+      attack: () => {
+        playTone(320, 'sawtooth', 0.08, 0, 0.15);
+        playTone(140, 'square', 0.14, 0.05, 0.15);
+      },
+      critical: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'square', 0.09, i * 0.06, 0.16));
+      },
+      magic: () => {
+        [440, 587.33, 783.99, 987.77, 1174.66].forEach((n, i) => playTone(n, 'sawtooth', 0.1, i * 0.05, 0.13));
+      },
+      damage: () => {
+        playTone(170, 'sawtooth', 0.12, 0, 0.17);
+        playTone(105, 'sawtooth', 0.2, 0.1, 0.17);
+      },
+      heal: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'triangle', 0.14, i * 0.1, 0.14));
+      },
+      victory: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'square', 0.16, i * 0.11, 0.13));
+      },
+      levelUp: () => {
+        const notes = [523.25, 523.25, 523.25, 523.25, 415.3, 466.16, 523.25, 466.16, 523.25];
+        const times = [0, 0.11, 0.22, 0.33, 0.48, 0.63, 0.78, 0.93, 1.08];
+        notes.forEach((n, i) => playTone(n, 'square', 0.13, times[i], 0.14));
+      },
+      endingFanfare: () => {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
+        const times = [0, 0.16, 0.32, 0.5, 0.75, 0.92, 1.15];
+        notes.forEach((n, i) => playTone(n, 'triangle', 0.35, times[i], 0.16));
+      }
+    };
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfx.beep();
+    }
+
+    // =========================================================
+    // 2. 全5ワールド構成データ（小学4年わり算の筆算：教科書完全準拠）
+    // =========================================================
+    const WORLDS = [
+      {
+        id: 1,
+        badge: '【1ばんめの せかい】風龍の 緑島',
+        name: '龍爪の群島・風龍の聖域',
+        mathDesc: 'しゅつだい：(2けた)÷(1けた) わり切れる計算・あまりのある計算（72÷3, 68÷4, 93÷4 など）',
+        townName: '風見の 港町「ゼファー」',
+        caveName: '風穴の 試練洞窟「ウィンドケイブ」',
+        bossId: 'w1_boss',
+        bossName: '風龍シルフィード',
+        endingTitle: '1ばんめの せかい「風龍の 緑島」クリア！',
+        endingStory: '風龍シルフィードに 力を みとめられ、風の龍玉を さずかった！\nつぎなる ぶたい「炎龍の 火山島」への 龍のうずしおが ひらかれた——！',
+        npcs: [
+          { x: 4, y: 4, color: '#38bdf8', msg: '👴「わり算の ひっ算は、大きい位から じゅんに『たてる → かける → ひく → おろす』を くり返すんじゃ！」' },
+          { x: 11, y: 4, color: '#f472b6', msg: '👩「西の島・南東の島・北西の島に ある 3つの『龍玉の台座』を ともすと、北東の ボス島への 橋が かかるよ！」' },
+          { x: 9, y: 7, color: '#facc15', msg: '🧑「3つの 龍玉を ともして 北東の 龍神祭壇へ いこう！ 町の 龍神かじ屋で けん と たてを そろえるのも わすれずにね！」' }
+        ],
+        shopItems: [
+          { id: 'w1_sw1', type: 'weapon', name: 'かぜの龍剣',       power: 8,  price: 30,  desc: 'こうげき +8' },
+          { id: 'w1_sh1', type: 'shield', name: 'りゅうのうろこたて', power: 5,  price: 25,  desc: 'しゅび +5' },
+          { id: 'w1_sw2', type: 'weapon', name: 'はやての聖剣',     power: 15, price: 80,  desc: 'こうげき +15（ボスせんに おすすめ！）' },
+          { id: 'w1_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 25,  desc: 'HP・MP ぜんかいふく' }
+        ]
+      },
+      {
+        id: 2,
+        badge: '【2ばんめの せかい】炎龍の 火山島',
+        name: '紅蓮の龍島・マグマ神殿',
+        mathDesc: 'しゅつだい：(3けた)÷(1けた) 商が3けた/2けた・空位0あり（834÷3, 642÷6, 252÷6 など）',
+        townName: '鍛冶の 砦町「イグニア」',
+        caveName: '溶岩の 龍穴「ブレイズケイブ」',
+        bossId: 'w2_boss',
+        bossName: '炎龍イグニール',
+        endingTitle: '2ばんめの せかい「炎龍の 火山島」クリア！',
+        endingStory: '炎龍イグニールを うちたおし、炎の龍玉が かがやきはじめた！\n3つめの ぶたい「水龍の 群島」への 海の龍道が あらわれた——！',
+        npcs: [
+          { x: 4, y: 4, color: '#fb923c', msg: '🧙‍♂️「『252÷6』のように 百のくらいに 商が たたないときは、十のくらいから 商を たてよう！」' },
+          { x: 11, y: 4, color: '#f472b6', msg: '🧝‍♀️「3つの 龍玉（西・南東・北西の島）に 光を ともせば、炎龍イグニールの 神殿へ わたる 橋が あらわれるわ！」' },
+          { x: 9, y: 7, color: '#facc15', msg: '🛡️「北東の 神殿に『炎龍イグニール』が いるぞ。ほのおの龍剣と たてを そうびして いどもう！」' }
+        ],
+        shopItems: [
+          { id: 'w2_sw1', type: 'weapon', name: 'ほのおの龍剣',     power: 23, price: 130, desc: 'こうげき +23' },
+          { id: 'w2_sh1', type: 'shield', name: 'ほのおの龍たて',   power: 11, price: 110, desc: 'しゅび +11' },
+          { id: 'w2_sw2', type: 'weapon', name: 'クリムゾンドラゴン', power: 31, price: 220, desc: 'こうげき +31' },
+          { id: 'w2_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 35,  desc: 'HP・MP ぜんかいふく' }
+        ]
+      },
+      {
+        id: 3,
+        badge: '【3ばんめの せかい】水龍の 群島',
+        name: '蒼海の龍島・深淵の祭壇',
+        mathDesc: 'しゅつだい：(2けた・3けた)÷(2けた) 商が1けた・仮商の修正（96÷32, 175÷35, 252÷36 など）',
+        townName: '潮風の 港町「アクエリア」',
+        caveName: '海底の 龍宮「アビスケイブ」',
+        bossId: 'w3_boss',
+        bossName: '水龍リヴァイア',
+        endingTitle: '3ばんめの せかい「水龍の 群島」クリア！',
+        endingStory: '水龍リヴァイアの 試練を のりこえ、水の龍玉を 手に入れた！\nいよいよ 雲の上の「雷龍の 天空城」へ のぼる ときが きた——！',
+        npcs: [
+          { x: 4, y: 4, color: '#22d3ee', msg: '🔮「2けたで わるときは『📝 かけ算メモ』ボタンを おすと、わる数×1〜9 の けんとうが つけられるぞ！」' },
+          { x: 11, y: 4, color: '#38bdf8', msg: '📜「西・南東・北西の 3つの島に ある 龍玉の台座を しらべて、水龍リヴァイアへの 封印の橋を とこう！」' },
+          { x: 9, y: 7, color: '#facc15', msg: '⚔️「北東の 祭壇に『水龍リヴァイア』が まっている！ 蒼海の龍剣を そろえて いどもう！」' }
+        ],
+        shopItems: [
+          { id: 'w3_sw1', type: 'weapon', name: 'そうかいの龍剣',   power: 40, price: 280, desc: 'こうげき +40' },
+          { id: 'w3_sh1', type: 'shield', name: 'そうかいの龍たて', power: 18, price: 240, desc: 'しゅび +18' },
+          { id: 'w3_sw2', type: 'weapon', name: 'リヴァイアブレード', power: 49, price: 400, desc: 'こうげき +49' },
+          { id: 'w3_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 45,  desc: 'HP・MP ぜんかいふく' }
+        ]
+      },
+      {
+        id: 4,
+        badge: '【4ばんめの せかい】雷龍の 天空城',
+        name: '雷鳴の浮遊島・天空の祭壇',
+        mathDesc: 'しゅつだい：商が2けた・3けたになる (3けた・4けた)÷(2けた)（552÷24, 730÷24, 9646÷26 など）',
+        townName: '天空の 城下町「サンダリア」',
+        caveName: '雷雲の 回廊「ストームホール」',
+        bossId: 'w4_boss',
+        bossName: '雷龍バハムート',
+        endingTitle: '4ばんめの せかい「雷龍の 天空城」クリア！',
+        endingStory: '雷龍バハムートを うちくだき、4つの 龍玉が そろった！\nさいごの ぶたい「創世龍の 聖域」への 光の階段が あらわれる——！',
+        npcs: [
+          { x: 4, y: 4, color: '#fde047', msg: '⚡「『552÷24』は 十のくらいに 2をたてて 48をひき、7に 2をおろして 72÷24 を 計算するぞ！」' },
+          { x: 11, y: 4, color: '#38bdf8', msg: '🕊️「3つの 龍玉に 光を ともすと、天空の 祭壇へ つづく 虹の橋が かかるわよ！」' },
+          { x: 9, y: 7, color: '#facc15', msg: '👑「雷龍バハムートは 強てきだ！ いなずまの龍剣と たてを そうびして いどもう！」' }
+        ],
+        shopItems: [
+          { id: 'w4_sw1', type: 'weapon', name: 'いなずまの龍剣',   power: 60, price: 520, desc: 'こうげき +60' },
+          { id: 'w4_sh1', type: 'shield', name: 'いなずまの龍たて', power: 26, price: 440, desc: 'しゅび +26' },
+          { id: 'w4_sw2', type: 'weapon', name: 'バハムートソード', power: 72, price: 680, desc: 'こうげき +72' },
+          { id: 'w4_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 60,  desc: 'HP・MP ぜんかいふく' }
+        ]
+      },
+      {
+        id: 5,
+        badge: '【5ばんめの せかい】創世龍の 聖域',
+        name: '星くずの龍神殿・創世の祭壇',
+        mathDesc: 'しゅつだい：小数のわり算の筆算（7.2÷3, 4.92÷6, 98.7÷21, 15.6÷8）＆ 25びょう タイムアタック！',
+        townName: '龍神の 聖都「アストラル」',
+        caveName: '星くずの 龍穴「コズミックケイブ」',
+        bossId: 'w5_boss',
+        bossName: 'そうせい龍神オメガ',
+        endingTitle: '🏆 5つの 龍島 ぜんぶ クリア！龍神の聖剣 完成！ 🏆',
+        endingStory: 'そうせい龍神オメガに うち勝ち、伝説の「龍神の聖剣エクスカリバー」が かんせいした！\nきみこそ 4年生のわり算の ひっ算（整数・小数）を すべて マスターした しんの「龍神の勇者」だ！！\nおめでとう！ これからも じしんを もって 算数の ぼうけんを つづけよう！',
+        npcs: [
+          { x: 4, y: 4, color: '#fde047', msg: '🌟「小数の わり算の ひっ算も やりかたは おなじ！ 商の 小数点は、わられる数の 小数点に そろえて うつぞ！」' },
+          { x: 11, y: 4, color: '#38bdf8', msg: '⏳「さいごの 聖域でも 3つの 龍玉を ともして、北東の 祭壇に まつ『そうせい龍神オメガ』に いどもう！」' },
+          { x: 9, y: 7, color: '#f472b6', msg: '🏆「オメガを たおせば、5つの 龍島 ぜんぶ クリアの グランドフィナーレだ！ がんばれ、ゆうしゃよ！」' }
+        ],
+        shopItems: [
+          { id: 'w5_sw1', type: 'weapon', name: 'アストラルドラゴン',     power: 85,  price: 850,  desc: 'こうげき +85' },
+          { id: 'w5_sh1', type: 'shield', name: 'りゅうじんの聖たて',     power: 36,  price: 730,  desc: 'しゅび +36' },
+          { id: 'w5_sw2', type: 'weapon', name: '龍神の聖剣エクスカリバー', power: 110, price: 1200, desc: 'こうげき +110（さいきょうの 龍剣）' },
+          { id: 'w5_pot', type: 'potion', name: '龍神のしずく',           power: 0,   price: 80,   desc: 'HP・MP ぜんかいふく' }
+        ]
+      }
+    ];
+
+    // =========================================================
+    // 3. マップ構造生成（龍の爪＆群島型 48×36 の完全新レイアウト＋砂浜境界線）
+    // =========================================================
+    const MAPS = {
+      world: { w: 48, h: 36, data: [] },
+      town: {
+        w: 16, h: 12,
+        data: [
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+          [8,12,12,12,12,12,8,12,12,12,12,12,12,12,12,8],
+          [8,12,7,12,12,12,8,12,13,13,12,12,12,12,12,8],
+          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
+          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
+          [8,12,12,2,12,12,12,12,12,12,12,2,12,12,12,8],
+          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
+          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
+          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
+          [8,12,12,12,12,12,12,14,14,12,12,12,12,12,12,8],
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8]
+        ]
+      },
+      cave: {
+        w: 18, h: 14,
+        data: [
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+          [8,15,15,15,8,15,15,15,15,15,15,15,8,15,15,15,15,8],
+          [8,15,8,15,8,15,8,8,8,8,8,15,8,15,8,8,15,8],
+          [8,15,8,15,15,15,15,15,15,15,8,15,15,15,15,8,15,8],
+          [8,15,8,8,8,8,8,15,8,15,8,8,8,8,15,8,15,8],
+          [8,15,15,15,15,15,15,15,8,15,15,15,15,15,15,15,15,8],
+          [8,8,8,8,8,8,8,15,8,8,8,8,8,8,8,8,15,8],
+          [8,15,15,15,15,15,15,15,15,15,15,15,15,15,15,8,15,8],
+          [8,15,8,8,8,8,8,8,8,8,8,8,8,8,15,8,15,8],
+          [8,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,8],
+          [8,8,8,8,8,8,8,8,14,14,8,8,8,8,8,8,8,8],
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8]
+        ]
+      }
+    };
+
+    let activeChests = [];
+    let activeBosses = [];
+    let activeOrbs = [];
+
+    function areAllOrbsLit(worldNum) {
+      return [1, 2, 3].every(idx => state.litOrbs.includes(`w${worldNum}_orb${idx}`));
+    }
+
+    // 南東の龍尾島にいるかどうか判定（ここだけ「あまりのある問題」が出題される）
+    function isInRemainderIsland() {
+      return state.currentMap === 'world' && state.px >= 35 && state.py >= 18;
+    }
+
+    function updateBossBridgeTiles(worldNum) {
+      const unlocked = areAllOrbsLit(worldNum);
+      for (let y = 14; y <= 15; y++) {
+        for (let x = 31; x <= 33; x++) {
+          MAPS.world.data[y][x] = unlocked ? 6 : 0;
+        }
+      }
+    }
+
+    function buildMapsForWorld(worldNum) {
+      const W = MAPS.world.w; // 48
+      const H = MAPS.world.h; // 36
+      MAPS.world.data = [];
+      const bridgeUnlocked = areAllOrbsLit(worldNum);
+
+      // 龍が翼を広げたような群島レイアウト（中央本島・西の三日月島・南東の龍尾島・北西の龍穴島・北東の龍神祭壇島）
+      for (let y = 0; y < H; y++) {
+        const row = [];
+        for (let x = 0; x < W; x++) {
+          const inCenterIsland = (x >= 16 && x <= 31 && y >= 15 && y <= 27);
+          const inWestIsland   = (x >= 3 && x <= 12 && y >= 17 && y <= 31);
+          const inSeIsland     = (x >= 35 && x <= 44 && y >= 18 && y <= 32);
+          const inNwCaveIsland = (x >= 4 && x <= 17 && y >= 3 && y <= 12);
+          const inNeBossIsland = (x >= 30 && x <= 44 && y >= 2 && y <= 13);
+
+          // 3本の海上橋 ＋ 北東ボス島への封印の橋（3つの龍玉点灯で出現）
+          const onBridgeWest   = (x >= 13 && x <= 15 && y >= 21 && y <= 23);
+          const onBridgeEast   = (x >= 32 && x <= 34 && y >= 22 && y <= 24);
+          const onBridgeNw     = (x >= 15 && x <= 17 && y >= 13 && y <= 14) || (x >= 18 && x <= 19 && y >= 14 && y <= 14);
+          const onBridgeBoss   = bridgeUnlocked && (x >= 31 && x <= 33 && y >= 14 && y <= 15);
+
+          if (onBridgeWest || onBridgeEast || onBridgeNw || onBridgeBoss) {
+            row.push(6);
+          } else if (inNeBossIsland) {
+            if (x === 30 || y === 2 || x === 44 || (y === 13 && (x < 31 || x > 33))) {
+              row.push(8);
+            } else {
+              row.push(5);
+            }
+          } else if (inNwCaveIsland) {
+            if ((x + y) % 7 === 0 && (x * y) % 4 === 0 && !(x >= 8 && x <= 12 && y >= 6 && y <= 10)) {
+              row.push(2);
+            } else {
+              row.push(4);
+            }
+          } else if (inWestIsland || inSeIsland) {
+            if ((x + y) % 7 === 0 && (x * y) % 3 === 0) {
+              row.push(2);
+            } else {
+              row.push(3);
+            }
+          } else if (inCenterIsland) {
+            if ((x + y + worldNum) % 6 === 0 && (x * y) % 5 === 0 && !(x >= 20 && x <= 27 && y >= 18 && y <= 25)) {
+              row.push(2);
+            } else {
+              row.push(1);
+            }
+          } else {
+            row.push(0);
+          }
+        }
+        MAPS.world.data.push(row);
+      }
+
+      // 中央本島の施設配置（やどや・町）と北西島の洞窟配置
+      MAPS.world.data[22][21] = 7;  // やどや
+      MAPS.world.data[19][26] = 10; // 町の入り口
+      MAPS.world.data[7][10]  = 11; // 洞窟の入り口
+
+      const goldBase = worldNum * 60;
+      const hpBonus = 14 + worldNum * 4;
+      activeChests = [
+        { id: `w${worldNum}_c1`, map: 'world', x: 5,  y: 29, type: 'gold',  amount: goldBase, msg: `西の三日月島の たからばこを あけた！ ${goldBase} ゴールドを てにいれた！` },
+        { id: `w${worldNum}_c2`, map: 'world', x: 42, y: 30, type: 'berry', amount: hpBonus,  msg: `南東の龍尾島で「龍樹のきのみ」を みつけた！ さいだいHPが ${hpBonus} ふえた！` },
+        { id: `w${worldNum}_c3`, map: 'world', x: 6,  y: 4,  type: 'gold',  amount: goldBase + 45, msg: `北西の龍穴島の たからばこから ${goldBase + 45} ゴールドを てにいれた！` },
+        { id: `w${worldNum}_c4`, map: 'world', x: 42, y: 20, type: 'gold',  amount: goldBase + 35, msg: `龍尾島の ほこらから ${goldBase + 35} ゴールドを てにいれた！` },
+        { id: `w${worldNum}_c5`, map: 'cave',  x: 1,  y: 1,  type: 'gold',  amount: goldBase + 55, msg: `どうくつの たからばこから ${goldBase + 55} ゴールドを てにいれた！` },
+        { id: `w${worldNum}_c6`, map: 'cave',  x: 16, y: 1,  type: 'magic_nut', amount: 6,    msg: `どうくつの おくで「星龍のきのみ」を たべた！ さいだいMPが 6 ふえた！` }
+      ];
+
+      activeChests.forEach(c => {
+        c.opened = state.openedChests.includes(c.id);
+        if (c.map === 'world') {
+          MAPS.world.data[c.y][c.x] = c.opened ? (c.y < 14 ? 4 : (c.x < 15 || c.x > 33 ? 3 : 1)) : 9;
+        }
+      });
+
+      MAPS.cave.data[1][1] = state.openedChests.includes(`w${worldNum}_c5`) ? 15 : 9;
+      MAPS.cave.data[1][16] = state.openedChests.includes(`w${worldNum}_c6`) ? 15 : 9;
+
+      // 世界ごとに異なる「3つの龍玉の台座（キーアイテム）」と「守り神（ボス・中ボス）」の配置テーブル
+      const WORLD_LAYOUTS = {
+        1: {
+          orbs: [
+            { x: 6,  y: 20, islandName: '西の三日月島' },
+            { x: 40, y: 27, islandName: '南東の龍尾島' },
+            { x: 14, y: 6,  islandName: '北西の龍穴島' }
+          ],
+          subBossPos: { x: 9,  y: 3 },
+          bossPos:    { x: 38, y: 6 }
+        },
+        2: {
+          orbs: [
+            { x: 10, y: 28, islandName: '西の三日月島' },
+            { x: 37, y: 21, islandName: '南東の龍尾島' },
+            { x: 6,  y: 10, islandName: '北西の龍穴島' }
+          ],
+          subBossPos: { x: 15, y: 5 },
+          bossPos:    { x: 41, y: 9 }
+        },
+        3: {
+          orbs: [
+            { x: 4,  y: 24, islandName: '西の三日月島' },
+            { x: 42, y: 25, islandName: '南東の龍尾島' },
+            { x: 15, y: 9,  islandName: '北西の龍穴島' }
+          ],
+          subBossPos: { x: 3,  y: 7 },
+          bossPos:    { x: 34, y: 5 }
+        },
+        4: {
+          orbs: [
+            { x: 9,  y: 19, islandName: '西の三日月島' },
+            { x: 36, y: 30, islandName: '南東の龍尾島' },
+            { x: 8,  y: 4,  islandName: '北西の龍穴島' }
+          ],
+          subBossPos: { x: 13, y: 9 },
+          bossPos:    { x: 40, y: 4 }
+        },
+        5: {
+          orbs: [
+            { x: 8,  y: 30, islandName: '西の三日月島' },
+            { x: 41, y: 22, islandName: '南東の龍尾島' },
+            { x: 12, y: 5,  islandName: '北西の龍穴島' }
+          ],
+          subBossPos: { x: 9,  y: 7 },
+          bossPos:    { x: 37, y: 8 }
+        }
+      };
+
+      const layout = WORLD_LAYOUTS[worldNum] || WORLD_LAYOUTS[1];
+
+      // 3つの島にある「龍玉の台座（封印石）」
+      activeOrbs = layout.orbs.map((pos, idx) => ({
+        id: `w${worldNum}_orb${idx + 1}`,
+        x: pos.x,
+        y: pos.y,
+        islandName: pos.islandName
+      }));
+      activeOrbs.forEach(orb => {
+        orb.lit = state.litOrbs.includes(orb.id);
+        MAPS.world.data[orb.y][orb.x] = orb.lit ? 17 : 16;
+      });
+
+      const wData = WORLDS[worldNum - 1];
+      const subBossId = `w${worldNum}_sub`;
+      activeBosses = [
+        { id: `boss_${subBossId}`, map: 'cave',  monsterId: subBossId,     x: layout.subBossPos.x, y: layout.subBossPos.y, defeated: state.defeatedBosses.includes(`boss_${subBossId}`) },
+        { id: `boss_${wData.bossId}`, map: 'world', monsterId: wData.bossId, x: layout.bossPos.x, y: layout.bossPos.y, defeated: state.clearedWorlds.includes(worldNum) }
+      ];
+    }
+
+    // =========================================================
+    // 4. 龍神テーマ新モンスター全18種（ピクセルアート一新）＆実績メダル
+    // =========================================================
+    const MONSTERS = [
+      // --- 1ばんめの せかい：風龍の 緑島 ---
+      {
+        id: 'windwyvern', name: 'グリーンワイパーン', world: 1, hp: 40, atk: 5, exp: 16, gold: 16,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="6" y="2" width="4" height="3" fill="#22c55e"/><rect x="6" y="1" width="1" height="1" fill="#facc15"/><rect x="9" y="1" width="1" height="1" fill="#facc15"/>
+          <rect x="1" y="4" width="5" height="5" fill="#4ade80"/><rect x="10" y="4" width="5" height="5" fill="#4ade80"/>
+          <rect x="6" y="5" width="4" height="6" fill="#16a34a"/><rect x="7" y="3" width="1" height="1" fill="#ffffff"/><rect x="8" y="3" width="1" height="1" fill="#ffffff"/>
+          <rect x="7" y="11" width="2" height="3" fill="#15803d"/>
+        </svg>`
+      },
+      {
+        id: 'leafdrake', name: 'リーフドレイク', world: 1, hp: 50, atk: 7, exp: 22, gold: 20,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="4" y="2" width="8" height="4" fill="#15803d"/><rect x="3" y="1" width="2" height="2" fill="#fde047"/><rect x="11" y="1" width="2" height="2" fill="#fde047"/>
+          <rect x="5" y="4" width="2" height="1" fill="#ef4444"/><rect x="9" y="4" width="2" height="1" fill="#ef4444"/>
+          <rect x="3" y="6" width="10" height="6" fill="#22c55e"/><rect x="6" y="7" width="4" height="4" fill="#bef264"/>
+          <rect x="4" y="12" width="2" height="3" fill="#14532d"/><rect x="10" y="12" width="2" height="3" fill="#14532d"/>
+        </svg>`
+      },
+      {
+        id: 'galeraptor', name: 'ゲイルラプトル', world: 1, hp: 62, atk: 9, exp: 28, gold: 26,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="5" y="2" width="6" height="4" fill="#0d9488"/><rect x="7" y="1" width="2" height="1" fill="#a7f3d0"/>
+          <rect x="6" y="4" width="1" height="1" fill="#facc15"/><rect x="9" y="4" width="1" height="1" fill="#facc15"/>
+          <rect x="2" y="6" width="4" height="4" fill="#2dd4bf"/><rect x="10" y="6" width="4" height="4" fill="#2dd4bf"/>
+          <rect x="5" y="6" width="6" height="6" fill="#0f766e"/><rect x="5" y="12" width="2" height="3" fill="#facc15"/><rect x="9" y="12" width="2" height="3" fill="#facc15"/>
+        </svg>`
+      },
+      {
+        id: 'w1_sub', name: 'ストームワイバーン', world: 1, hp: 115, atk: 13, exp: 70, gold: 80,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="1" y="3" width="4" height="7" fill="#34d399"/><rect x="11" y="3" width="4" height="7" fill="#34d399"/>
+          <rect x="5" y="2" width="6" height="5" fill="#059669"/><rect x="4" y="1" width="2" height="2" fill="#facc15"/><rect x="10" y="1" width="2" height="2" fill="#facc15"/>
+          <rect x="6" y="4" width="1" height="1" fill="#ef4444"/><rect x="9" y="4" width="1" height="1" fill="#ef4444"/>
+          <rect x="5" y="7" width="6" height="6" fill="#047857"/><rect x="6" y="13" width="4" height="2" fill="#10b981"/>
+        </svg>`
+      },
+      {
+        id: 'w1_boss', name: '風龍シルフィード', world: 1, isWorldBoss: true, hp: 190, atk: 17, exp: 155, gold: 190,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="0" y="2" width="4" height="8" fill="#6ee7b7"/><rect x="12" y="2" width="4" height="8" fill="#6ee7b7"/>
+          <rect x="4" y="2" width="8" height="5" fill="#10b981"/><rect x="3" y="0" width="2" height="3" fill="#fde047"/><rect x="11" y="0" width="2" height="3" fill="#fde047"/>
+          <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/>
+          <rect x="4" y="7" width="8" height="7" fill="#047857"/><rect x="6" y="8" width="4" height="4" fill="#fef08a"/>
+        </svg>`
+      },
+
+      // --- 2ばんめの せかい：炎龍の 火山島 ---
+      {
+        id: 'flamenewt', name: 'フレイムサラマンダー', world: 2, hp: 115, atk: 15, exp: 60, gold: 56,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="4" y="3" width="8" height="4" fill="#dc2626"/><rect x="5" y="4" width="2" height="1" fill="#fef08a"/><rect x="9" y="4" width="2" height="1" fill="#fef08a"/>
+          <rect x="3" y="7" width="10" height="5" fill="#ea580c"/><rect x="6" y="8" width="4" height="3" fill="#facc15"/>
+          <rect x="2" y="12" width="3" height="2" fill="#991b1b"/><rect x="11" y="12" width="3" height="2" fill="#991b1b"/>
+        </svg>`
+      },
+      {
+        id: 'magmadrake', name: 'マグマドレイク', world: 2, hp: 140, atk: 18, exp: 75, gold: 70,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="3" y="1" width="2" height="3" fill="#facc15"/><rect x="11" y="1" width="2" height="3" fill="#facc15"/>
+          <rect x="4" y="3" width="8" height="5" fill="#7f1d1d"/><rect x="5" y="5" width="2" height="1" fill="#fb923c"/><rect x="9" y="5" width="2" height="1" fill="#fb923c"/>
+          <rect x="2" y="8" width="12" height="6" fill="#b91c1c"/><rect x="6" y="9" width="4" height="4" fill="#f97316"/>
+        </svg>`
+      },
+      {
+        id: 'w2_sub', name: 'ボルケーノレックス', world: 2, hp: 215, atk: 21, exp: 120, gold: 130,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="4" y="1" width="8" height="5" fill="#991b1b"/><rect x="6" y="0" width="4" height="1" fill="#facc15"/>
+          <rect x="5" y="3" width="2" height="1" fill="#fef08a"/><rect x="9" y="3" width="2" height="1" fill="#fef08a"/>
+          <rect x="3" y="6" width="10" height="7" fill="#dc2626"/><rect x="1" y="7" width="2" height="4" fill="#f97316"/><rect x="13" y="7" width="2" height="4" fill="#f97316"/>
+          <rect x="4" y="13" width="3" height="2" fill="#450a0a"/><rect x="9" y="13" width="3" height="2" fill="#450a0a"/>
+        </svg>`
+      },
+      {
+        id: 'w2_boss', name: '炎龍イグニール', world: 2, isWorldBoss: true, hp: 340, atk: 25, exp: 250, gold: 290,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="0" y="2" width="4" height="8" fill="#fb923c"/><rect x="12" y="2" width="4" height="8" fill="#fb923c"/>
+          <rect x="4" y="2" width="8" height="5" fill="#b91c1c"/><rect x="3" y="0" width="2" height="3" fill="#fde047"/><rect x="11" y="0" width="2" height="3" fill="#fde047"/>
+          <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/>
+          <rect x="4" y="7" width="8" height="7" fill="#991b1b"/><rect x="6" y="8" width="4" height="4" fill="#facc15"/>
+        </svg>`
+      },
+
+      // --- 3ばんめの せかい：水龍の 群島 ---
+      {
+        id: 'aquaserpent', name: 'アクアサーペント', world: 3, hp: 205, atk: 24, exp: 115, gold: 105,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="5" y="2" width="6" height="4" fill="#0284c7"/><rect x="6" y="4" width="1" height="1" fill="#fef08a"/><rect x="9" y="4" width="1" height="1" fill="#fef08a"/>
+          <rect x="4" y="6" width="8" height="4" fill="#0ea5e9"/><rect x="3" y="10" width="10" height="4" fill="#38bdf8"/>
+          <rect x="2" y="4" width="2" height="4" fill="#bae6fd"/><rect x="12" y="4" width="2" height="4" fill="#bae6fd"/>
+        </svg>`
+      },
+      {
+        id: 'tidalturtle', name: 'タイダルドラゴタートル', world: 3, hp: 240, atk: 27, exp: 135, gold: 125,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="3" y="3" width="10" height="6" fill="#0369a1"/><rect x="5" y="2" width="6" height="2" fill="#38bdf8"/>
+          <rect x="5" y="6" width="2" height="1" fill="#facc15"/><rect x="9" y="6" width="2" height="1" fill="#facc15"/>
+          <rect x="2" y="9" width="12" height="4" fill="#1d4ed8"/><rect x="3" y="13" width="3" height="2" fill="#60a5fa"/><rect x="10" y="13" width="3" height="2" fill="#60a5fa"/>
+        </svg>`
+      },
+      {
+        id: 'w3_sub', name: '深海りゅうヒュドラ', world: 3, hp: 325, atk: 30, exp: 180, gold: 185,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="2" width="3" height="5" fill="#0284c7"/><rect x="6" y="1" width="4" height="6" fill="#0369a1"/><rect x="11" y="2" width="3" height="5" fill="#0284c7"/>
+          <rect x="3" y="4" width="1" height="1" fill="#facc15"/><rect x="7" y="3" width="2" height="1" fill="#ef4444"/><rect x="12" y="4" width="1" height="1" fill="#facc15"/>
+          <rect x="3" y="7" width="10" height="7" fill="#1e3a8a"/><rect x="6" y="8" width="4" height="4" fill="#22d3ee"/>
+        </svg>`
+      },
+      {
+        id: 'w3_boss', name: '水龍リヴァイア', world: 3, isWorldBoss: true, hp: 520, atk: 36, exp: 390, gold: 440,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="0" y="2" width="4" height="8" fill="#67e8f9"/><rect x="12" y="2" width="4" height="8" fill="#67e8f9"/>
+          <rect x="4" y="2" width="8" height="5" fill="#0284c7"/><rect x="3" y="0" width="2" height="3" fill="#fde047"/><rect x="11" y="0" width="2" height="3" fill="#fde047"/>
+          <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/>
+          <rect x="4" y="7" width="8" height="7" fill="#1e40af"/><rect x="6" y="8" width="4" height="4" fill="#a5f3fc"/>
+        </svg>`
+      },
+
+      // --- 4ばんめの せかい：雷龍の 天空城 ---
+      {
+        id: 'sparkdrake', name: 'スパークドレイク', world: 4, hp: 350, atk: 35, exp: 200, gold: 190,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="4" y="2" width="8" height="5" fill="#ca8a04"/><rect x="3" y="1" width="2" height="2" fill="#fef08a"/><rect x="11" y="1" width="2" height="2" fill="#fef08a"/>
+          <rect x="5" y="4" width="2" height="1" fill="#38bdf8"/><rect x="9" y="4" width="2" height="1" fill="#38bdf8"/>
+          <rect x="2" y="7" width="12" height="6" fill="#eab308"/><rect x="6" y="8" width="4" height="4" fill="#ffffff"/>
+        </svg>`
+      },
+      {
+        id: 'w4_sub', name: 'サンダーワイバーン', world: 4, hp: 470, atk: 40, exp: 255, gold: 270,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="1" y="3" width="4" height="7" fill="#fde047"/><rect x="11" y="3" width="4" height="7" fill="#fde047"/>
+          <rect x="4" y="2" width="8" height="5" fill="#a16207"/><rect x="5" y="4" width="2" height="1" fill="#ef4444"/><rect x="9" y="4" width="2" height="1" fill="#ef4444"/>
+          <rect x="4" y="7" width="8" height="7" fill="#ca8a04"/><rect x="6" y="8" width="4" height="4" fill="#38bdf8"/>
+        </svg>`
+      },
+      {
+        id: 'w4_boss', name: '雷龍バハムート', world: 4, isWorldBoss: true, hp: 750, atk: 47, exp: 580, gold: 640,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="0" y="1" width="4" height="9" fill="#fef08a"/><rect x="12" y="1" width="4" height="9" fill="#fef08a"/>
+          <rect x="4" y="2" width="8" height="5" fill="#4338ca"/><rect x="3" y="0" width="2" height="3" fill="#facc15"/><rect x="11" y="0" width="2" height="3" fill="#facc15"/>
+          <rect x="5" y="4" width="2" height="1" fill="#38bdf8"/><rect x="9" y="4" width="2" height="1" fill="#38bdf8"/>
+          <rect x="3" y="7" width="10" height="7" fill="#312e81"/><rect x="6" y="8" width="4" height="4" fill="#fde047"/>
+        </svg>`
+      },
+
+      // --- 5ばんめの せかい：創世龍の 聖域 ---
+      {
+        id: 'stardragon', name: 'スターダストドラゴン', world: 5, hp: 500, atk: 46, exp: 310, gold: 290,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="1" y="3" width="4" height="6" fill="#c084fc"/><rect x="11" y="3" width="4" height="6" fill="#c084fc"/>
+          <rect x="4" y="2" width="8" height="5" fill="#7e22ce"/><rect x="5" y="4" width="2" height="1" fill="#fde047"/><rect x="9" y="4" width="2" height="1" fill="#fde047"/>
+          <rect x="4" y="7" width="8" height="7" fill="#581c87"/><rect x="6" y="8" width="4" height="4" fill="#38bdf8"/>
+        </svg>`
+      },
+      {
+        id: 'w5_sub', name: 'コスモバハムート', world: 5, hp: 660, atk: 52, exp: 380, gold: 390,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="0" y="2" width="4" height="8" fill="#38bdf8"/><rect x="12" y="2" width="4" height="8" fill="#38bdf8"/>
+          <rect x="4" y="2" width="8" height="5" fill="#4c1d95"/><rect x="3" y="0" width="2" height="3" fill="#facc15"/><rect x="11" y="0" width="2" height="3" fill="#facc15"/>
+          <rect x="4" y="7" width="8" height="7" fill="#6b21a8"/><rect x="6" y="8" width="4" height="4" fill="#f472b6"/>
+        </svg>`
+      },
+      {
+        id: 'w5_boss', name: 'そうせい龍神オメガ', world: 5, isWorldBoss: true, isTimeAttack: true, hp: 1020, atk: 58, exp: 999, gold: 999,
+        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="4" y="0" width="8" height="2" fill="#fde047"/><rect x="0" y="1" width="4" height="10" fill="#facc15"/><rect x="12" y="1" width="4" height="10" fill="#facc15"/>
+          <rect x="4" y="2" width="8" height="5" fill="#ffffff"/><rect x="5" y="4" width="2" height="1" fill="#ef4444"/><rect x="9" y="4" width="2" height="1" fill="#ef4444"/>
+          <rect x="3" y="7" width="10" height="7" fill="#312e81"/><rect x="6" y="8" width="4" height="4" fill="#38bdf8"/>
+          <rect x="4" y="14" width="8" height="2" fill="#fde047"/>
+        </svg>`
+      }
+    ];
+
+    const MEDALS = [
+      { id: 'first_win',  icon: '🗡️', name: 'はじめての しょうり',     desc: '龍族モンスターを 1たい たおした', check: s => s.totalWins >= 1 },
+      { id: 'streak_5',   icon: '🔥', name: '5れんぞく せいかい',      desc: 'わり算に 5かい れんぞくで せいかい', check: s => s.maxStreak >= 5 },
+      { id: 'streak_10',  icon: '⚡', name: '10れんぞく ノーミス',     desc: 'わり算に 10かい れんぞくで せいかい', check: s => s.maxStreak >= 10 },
+      { id: 'crit_10',    icon: '💥', name: 'はやわざ龍剣士',         desc: 'かいしんの いちげきを 10かい だした', check: s => s.critCount >= 10 },
+      { id: 'w1_clear',   icon: '🍃', name: '風龍の 緑島 クリア',      desc: '1ばんめの せかいの 風龍シルフィードを たおした', check: s => s.clearedWorlds.includes(1) },
+      { id: 'w2_clear',   icon: '🔥', name: '炎龍の 火山島 クリア',    desc: '2ばんめの せかいの 炎龍イグニールを たおした', check: s => s.clearedWorlds.includes(2) },
+      { id: 'w3_clear',   icon: '🌊', name: '水龍の 群島 クリア',      desc: '3ばんめの せかいの 水龍リヴァイアを たおした', check: s => s.clearedWorlds.includes(3) },
+      { id: 'w4_clear',   icon: '⚡', name: '雷龍の 天空城 クリア',    desc: '4ばんめの せかいの 雷龍バハムートを たおした', check: s => s.clearedWorlds.includes(4) },
+      { id: 'w5_clear',   icon: '🏆', name: '龍神の聖剣 マスター',     desc: '5つの 龍島を ぜんぶ クリアした！', check: s => s.clearedWorlds.includes(5) },
+      { id: 'lv10',       icon: '👑', name: 'わり算グランドマスター',   desc: 'ゆうしゃの レベルが 10 に なった', check: s => s.lv >= 10 }
+    ];
+
+    // =========================================================
+    // 5. 「ふっかつのじゅもん」エンコード＆デコード（4年専用 ver=4）
+    // =========================================================
+    const KANA_CHARS = [
+      'あ','い','う','え','お','か','き','く','け','こ',
+      'さ','し','す','せ','そ','た','ち','つ','て','と',
+      'な','に','ぬ','ね','の','は','ひ','ふ','へ','ほ',
+      'ま','み','む','め','も','や','ゆ','よ','ら','り',
+      'る','れ','ろ','わ','を','ん','が','ぎ','ぐ','げ',
+      'ご','ざ','じ','ず','ぜ','ぞ','だ','ぢ','づ','で',
+      'ど','ば','び','ぶ'
+    ];
+
+    const ALL_WEAPONS = [
+      { name: 'ひのきのぼう', atk: 0 },
+      { name: 'かぜの龍剣', atk: 8 },
+      { name: 'はやての聖剣', atk: 15 },
+      { name: 'ほのおの龍剣', atk: 23 },
+      { name: 'クリムゾンドラゴン', atk: 31 },
+      { name: 'そうかいの龍剣', atk: 40 },
+      { name: 'リヴァイアブレード', atk: 49 },
+      { name: 'いなずまの龍剣', atk: 60 },
+      { name: 'バハムートソード', atk: 72 },
+      { name: 'アストラルドラゴン', atk: 85 },
+      { name: '龍神の聖剣エクスカリバー', atk: 110 }
+    ];
+
+    const ALL_SHIELDS = [
+      { name: 'ぬののふく', def: 0 },
+      { name: 'りゅうのうろこたて', def: 5 },
+      { name: 'ほのおの龍たて', def: 11 },
+      { name: 'そうかいの龍たて', def: 18 },
+      { name: 'いなずまの龍たて', def: 26 },
+      { name: 'りゅうじんの聖たて', def: 36 }
+    ];
+
+    function generateResurrectionSpell() {
+      const bytes = new Uint8Array(18);
+      bytes[0] = (4 << 4) | (state.currentWorld & 0x0f); // ver=4（4年専用）
+      let clearMask = 0;
+      state.clearedWorlds.forEach(w => { if (w >= 1 && w <= 5) clearMask |= (1 << (w - 1)); });
+      bytes[1] = ((state.unlockedWorld & 0x07) << 5) | (clearMask & 0x1f);
+      bytes[2] = Math.min(99, Math.max(1, state.lv));
+      const mHp = Math.min(65535, state.maxHp);
+      bytes[3] = (mHp >> 8) & 0xff;
+      bytes[4] = mHp & 0xff;
+      bytes[5] = Math.min(255, state.maxMp);
+      const gld = Math.min(65535, state.gold);
+      bytes[6] = (gld >> 8) & 0xff;
+      bytes[7] = gld & 0xff;
+      const xp = Math.min(65535, state.exp);
+      bytes[8] = (xp >> 8) & 0xff;
+      bytes[9] = xp & 0xff;
+      let wIdx = ALL_WEAPONS.findIndex(w => w.atk === state.weaponAtk);
+      if (wIdx < 0) wIdx = 0;
+      let sIdx = ALL_SHIELDS.findIndex(s => s.def === state.shieldDef);
+      if (sIdx < 0) sIdx = 0;
+      bytes[10] = ((wIdx & 0x0f) << 4) | (sIdx & 0x0f);
+      const tc = Math.min(65535, state.totalCorrect);
+      bytes[11] = (tc >> 8) & 0xff;
+      bytes[12] = tc & 0xff;
+      bytes[13] = Math.min(255, state.maxStreak);
+      bytes[14] = Math.min(255, state.critCount);
+      const tw = Math.min(65535, state.totalWins);
+      bytes[15] = (tw >> 8) & 0xff;
+      bytes[16] = tw & 0xff;
+
+      let sum = 0x84;
+      for (let i = 0; i < 17; i++) {
+        sum = (sum + bytes[i] * (i + 3)) & 0xff;
+      }
+      bytes[17] = sum;
+
+      let chars = [];
+      for (let i = 0; i < 18; i += 3) {
+        const v = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+        chars.push(KANA_CHARS[(v >> 18) & 0x3f]);
+        chars.push(KANA_CHARS[(v >> 12) & 0x3f]);
+        chars.push(KANA_CHARS[(v >> 6) & 0x3f]);
+        chars.push(KANA_CHARS[v & 0x3f]);
+      }
+
+      return `${chars.slice(0,5).join('')} ${chars.slice(5,10).join('')} ${chars.slice(10,15).join('')} ${chars.slice(15,20).join('')} ${chars.slice(20,24).join('')}`;
+    }
+
+    function parseResurrectionSpell(rawInput) {
+      const cleaned = rawInput
+        .replace(/[\s　・\-]/g, '')
+        .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+
+      if (cleaned.length !== 24) return null;
+
+      const indices = [];
+      for (let ch of cleaned) {
+        const idx = KANA_CHARS.indexOf(ch);
+        if (idx < 0) return null;
+        indices.push(idx);
+      }
+
+      const bytes = new Uint8Array(18);
+      for (let i = 0, b = 0; i < 24; i += 4, b += 3) {
+        const v = (indices[i] << 18) | (indices[i + 1] << 12) | (indices[i + 2] << 6) | indices[i + 3];
+        bytes[b] = (v >> 16) & 0xff;
+        bytes[b + 1] = (v >> 8) & 0xff;
+        bytes[b + 2] = v & 0xff;
+      }
+
+      let sum = 0x84;
+      for (let i = 0; i < 17; i++) {
+        sum = (sum + bytes[i] * (i + 3)) & 0xff;
+      }
+      if (bytes[17] !== sum) return null;
+
+      const ver = (bytes[0] >> 4) & 0x0f;
+      const curW = bytes[0] & 0x0f;
+      if (ver !== 4 || curW < 1 || curW > 5) return null;
+
+      const unlW = Math.min(5, Math.max(1, (bytes[1] >> 5) & 0x07));
+      const clearMask = bytes[1] & 0x1f;
+      const cleared = [];
+      for (let w = 1; w <= 5; w++) {
+        if (clearMask & (1 << (w - 1))) cleared.push(w);
+      }
+
+      const lv = Math.max(1, bytes[2]);
+      const maxHp = (bytes[3] << 8) | bytes[4];
+      const maxMp = bytes[5];
+      const gold = (bytes[6] << 8) | bytes[7];
+      const exp = (bytes[8] << 8) | bytes[9];
+      const wIdx = (bytes[10] >> 4) & 0x0f;
+      const sIdx = bytes[10] & 0x0f;
+      const totalCorrect = (bytes[11] << 8) | bytes[12];
+      const maxStreak = bytes[13];
+      const critCount = bytes[14];
+      const totalWins = (bytes[15] << 8) | bytes[16];
+
+      const wp = ALL_WEAPONS[wIdx] || ALL_WEAPONS[0];
+      const sh = ALL_SHIELDS[sIdx] || ALL_SHIELDS[0];
+
+      let nextExp = 20;
+      for (let l = 1; l < lv; l++) nextExp = Math.floor(nextExp * 1.38);
+
+      return {
+        currentWorld: curW,
+        unlockedWorld: unlW,
+        clearedWorlds: cleared,
+        lv,
+        maxHp: Math.max(40, maxHp),
+        hp: Math.max(40, maxHp),
+        maxMp: Math.max(15, maxMp),
+        mp: Math.max(15, maxMp),
+        baseAtk: 14 + (lv - 1) * 4,
+        baseDef: 3 + (lv - 1) * 2,
+        weaponAtk: wp.atk,
+        weaponName: wp.name,
+        shieldDef: sh.def,
+        shieldName: sh.name,
+        exp,
+        nextExp,
+        gold,
+        maxGold: gold,
+        totalCorrect,
+        maxStreak,
+        critCount,
+        totalWins
+      };
+    }
+
+    // =========================================================
+    // 6. ゲーム状態管理＆セーブ／ロード
+    // =========================================================
+    const SAVE_KEY = 'hissan_blade_warizan_4nen_v1';
+
+    const state = {
+      screen: 'title',
+      currentWorld: 1,
+      unlockedWorld: 1,
+      clearedWorlds: [],
+      currentMap: 'world',
+
+      lv: 1,
+      hp: 40,
+      maxHp: 40,
+      mp: 15,
+      maxMp: 15,
+      baseAtk: 14,
+      baseDef: 3,
+      weaponAtk: 0,
+      weaponName: 'ひのきのぼう',
+      shieldDef: 0,
+      shieldName: 'ぬののふく',
+      exp: 0,
+      nextExp: 20,
+      gold: 30,
+      maxGold: 30,
+
+      defeatCounts: {},
+      openedChests: [],
+      defeatedBosses: [],
+      litOrbs: [],
+      totalWins: 0,
+      totalCorrect: 0,
+      totalAttempts: 0,
+      currentStreak: 0,
+      maxStreak: 0,
+      critCount: 0,
+
+      px: 23,
+      py: 23,
+      savedWorldPos: { x: 26, y: 20 },
+      renderX: 23,
+      renderY: 23,
+      dir: 'down',
+      stepCount: 0,
+      moveCooldown: 0,
+
+      enemy: null,
+      enemyHp: 0,
+      enemyMaxHp: 0,
+      activeBoss: null,
+      isDefending: false,
+      battlePhase: 'command',
+      battleCmd: 'attack',
+      usedProblemKeys: [],
+
+      // わり算筆算のステップ状態管理
+      divProblem: null,
+      currentCycleIdx: 0,
+      cycleInputs: [],
+      focusedField: 'q',
+      focusedSubPos: 0,
+
+      questionStartTime: 0,
+      critChanceTimer: null,
+      timeAttackTimer: null,
+      pendingNextWorld: null
+    };
+
+    function getHeroEvolution(lv) {
+      if (lv >= 12) return { title: '創世の 龍神ゆうしゃ', tier: 4 };
+      if (lv >= 8)  return { title: 'でんせつの 龍剣士', tier: 3 };
+      if (lv >= 5)  return { title: 'わり算マスター', tier: 2 };
+      if (lv >= 3)  return { title: '龍神の けいさん騎士', tier: 1 };
+      return { title: 'みならい 龍剣士', tier: 0 };
+    }
+
+    function saveGame() {
+      try {
+        const data = {
+          currentWorld: state.currentWorld,
+          unlockedWorld: state.unlockedWorld,
+          clearedWorlds: state.clearedWorlds,
+          lv: state.lv, hp: state.hp, maxHp: state.maxHp, mp: state.mp, maxMp: state.maxMp,
+          baseAtk: state.baseAtk, baseDef: state.baseDef,
+          weaponAtk: state.weaponAtk, weaponName: state.weaponName,
+          shieldDef: state.shieldDef, shieldName: state.shieldName,
+          exp: state.exp, nextExp: state.nextExp, gold: state.gold, maxGold: state.maxGold,
+          defeatCounts: state.defeatCounts,
+          openedChests: state.openedChests,
+          defeatedBosses: state.defeatedBosses,
+          litOrbs: state.litOrbs,
+          totalWins: state.totalWins,
+          totalCorrect: state.totalCorrect,
+          totalAttempts: state.totalAttempts,
+          maxStreak: state.maxStreak,
+          critCount: state.critCount
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadGameFromStorage() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        Object.assign(state, {
+          currentWorld: d.currentWorld || 1,
+          unlockedWorld: d.unlockedWorld || 1,
+          clearedWorlds: d.clearedWorlds || [],
+          lv: d.lv || 1, hp: d.hp || 40, maxHp: d.maxHp || 40, mp: d.mp || 15, maxMp: d.maxMp || 15,
+          baseAtk: d.baseAtk || 14, baseDef: d.baseDef || 3,
+          weaponAtk: d.weaponAtk || 0, weaponName: d.weaponName || 'ひのきのぼう',
+          shieldDef: d.shieldDef || 0, shieldName: d.shieldName || 'ぬののふく',
+          exp: d.exp || 0, nextExp: d.nextExp || 20, gold: d.gold ?? 30, maxGold: d.maxGold ?? 30,
+          defeatCounts: d.defeatCounts || {},
+          openedChests: d.openedChests || [],
+          defeatedBosses: d.defeatedBosses || [],
+          litOrbs: d.litOrbs || [],
+          totalWins: d.totalWins || 0,
+          totalCorrect: d.totalCorrect || 0,
+          totalAttempts: d.totalAttempts || d.totalCorrect || 0,
+          maxStreak: d.maxStreak || 0,
+          critCount: d.critCount || 0
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function refreshTitleScreen() {
+      const hasSave = !!localStorage.getItem(SAVE_KEY);
+      const btnCont = document.getElementById('btnTitleContinue');
+      const sumEl = document.getElementById('titleSaveSummary');
+      if (hasSave) {
+        try {
+          const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+          btnCont.disabled = false;
+          btnCont.classList.remove('opacity-40');
+          sumEl.textContent = `Lv.${d.lv || 1} / ${d.currentWorld || 1}ばんめの せかい`;
+        } catch (e) {}
+      } else {
+        btnCont.disabled = true;
+        btnCont.classList.add('opacity-40');
+        sumEl.textContent = 'きろくなし';
+      }
+    }
+
+    function startNewGame() {
+      sfx.beep();
+      localStorage.removeItem(SAVE_KEY);
+      Object.assign(state, {
+        currentWorld: 1, unlockedWorld: 1, clearedWorlds: [], currentMap: 'world',
+        lv: 1, hp: 40, maxHp: 40, mp: 15, maxMp: 15,
+        baseAtk: 14, baseDef: 3, weaponAtk: 0, weaponName: 'ひのきのぼう', shieldDef: 0, shieldName: 'ぬののふく',
+        exp: 0, nextExp: 20, gold: 30, maxGold: 30,
+        defeatCounts: {}, openedChests: [], defeatedBosses: [], litOrbs: [],
+        totalWins: 0, totalCorrect: 0, totalAttempts: 0, currentStreak: 0, maxStreak: 0, critCount: 0,
+        usedProblemKeys: []
+      });
+      document.getElementById('modeTitle').classList.add('hidden');
+      document.getElementById('modeMap').classList.remove('hidden');
+      state.screen = 'map';
+      enterWorld(1);
+    }
+
+    function continueSavedGame() {
+      sfx.beep();
+      if (!loadGameFromStorage()) return;
+      document.getElementById('modeTitle').classList.add('hidden');
+      document.getElementById('modeMap').classList.remove('hidden');
+      state.screen = 'map';
+      enterWorld(state.currentWorld, `✨ ぼうけんのしょ から ふっかつした！\nLv.${state.lv} ゆうしゃの 龍神ぼうけんを さいかいしよう！`);
+    }
+
+    function returnToTitleFromMap() {
+      closeSpellShowModal();
+      saveGame();
+      document.getElementById('modeMap').classList.add('hidden');
+      document.getElementById('modeTitle').classList.remove('hidden');
+      state.screen = 'title';
+      refreshTitleScreen();
+    }
+
+    function resetSaveData() {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    }
+
+    // =========================================================
+    // 7. ふっかつのじゅもん UI モーダル制御
+    // =========================================================
+    function openSpellShowModal() {
+      sfx.beep();
+      const spell = generateResurrectionSpell();
+      document.getElementById('spellOutputBox').textContent = spell;
+      document.getElementById('spellCopyFeedback').textContent = '';
+      document.getElementById('modalSpellShow').classList.remove('hidden');
+    }
+
+    function closeSpellShowModal() {
+      sfx.beep();
+      document.getElementById('modalSpellShow').classList.add('hidden');
+    }
+
+    function copySpellToClipboard() {
+      const text = document.getElementById('spellOutputBox').textContent.trim();
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        sfx.buy();
+        document.getElementById('spellCopyFeedback').textContent = '✅ クリップボードに コピーしたよ！ メモ帳などに はりつけて おこう！';
+      } catch (e) {
+        document.getElementById('spellCopyFeedback').textContent = '※ 画面の ひらがなを メモしてね！';
+      }
+      document.body.removeChild(temp);
+    }
+
+    function openSpellInputModal() {
+      sfx.beep();
+      document.getElementById('spellInputField').value = '';
+      document.getElementById('spellInputError').textContent = '';
+      document.getElementById('modalSpellInput').classList.remove('hidden');
+      setTimeout(() => document.getElementById('spellInputField').focus(), 80);
+    }
+
+    function closeSpellInputModal() {
+      sfx.beep();
+      document.getElementById('modalSpellInput').classList.add('hidden');
+    }
+
+    function submitResurrectionSpell() {
+      const raw = document.getElementById('spellInputField').value;
+      const parsed = parseResurrectionSpell(raw);
+      if (!parsed) {
+        sfx.error();
+        document.getElementById('spellInputError').textContent = '⚠️ じゅもんが ちがいます！（※3年生の じゅもんは つかえません）24もじを たしかめてね。';
+        return;
+      }
+
+      sfx.inn();
+      Object.assign(state, parsed);
+      saveGame();
+      document.getElementById('modalSpellInput').classList.add('hidden');
+      document.getElementById('modeTitle').classList.add('hidden');
+      document.getElementById('modeMap').classList.remove('hidden');
+      state.screen = 'map';
+      enterWorld(state.currentWorld, `🔮 ふっかつのじゅもん で ゆうしゃが ふっかつした！！\nLv.${state.lv}（${state.weaponName} / ${state.shieldName}）で ぼうけん さいかい！`);
+    }
+
+    // =========================================================
+    // 8. ワールド移動・マップ移動・町・洞窟・イベント処理
+    // =========================================================
+    const keysDown = {};
+    let touchDir = null;
+
+    function enterWorld(worldNum, customMsg = null) {
+      state.currentWorld = worldNum;
+      state.currentMap = 'world';
+      state.px = 23;
+      state.py = 23;
+      state.renderX = 23;
+      state.renderY = 23;
+      state.hp = state.maxHp;
+      state.mp = state.maxMp;
+      buildMapsForWorld(worldNum);
+      saveGame();
+      updateHUD();
+      updateAreaBanner();
+
+      const wData = WORLDS[worldNum - 1];
+      const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${worldNum}_orb${i}`)).length;
+      const orbGuide = litCount >= 3
+        ? `北東の 龍神祭壇への 橋が かかっている！ ボス「${wData.bossName}」へ いどもう！`
+        : `まずは 西・南東・北西の 3つの島にある「龍玉の台座（のこり${3 - litCount}つ）」に 光を ともして ボス島への 橋を ひらこう！`;
+      setMapMessage(customMsg || `🐉 ${wData.badge}「${wData.name}」に とうちゃくした！\n${orbGuide}`);
+    }
+
+    function updateAreaBanner() {
+      const wData = WORLDS[state.currentWorld - 1];
+      const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${state.currentWorld}_orb${i}`)).length;
+      document.getElementById('worldBadge').textContent = `${wData.badge}（龍玉 ${litCount}/3）`;
+
+      if (state.currentMap === 'town') {
+        document.getElementById('areaName').textContent = wData.townName;
+        document.getElementById('areaMathDesc').textContent = 'やどや(ぜんかいふく＆じゅもん)・龍神かじ屋・村人からわり算のコツがきけるよ！';
+        return;
+      }
+      if (state.currentMap === 'cave') {
+        document.getElementById('areaName').textContent = wData.caveName;
+        document.getElementById('areaMathDesc').textContent = 'どうくつの おくには たからばこと 強大な 龍族が ねむっている！（わり切れる問題）';
+        return;
+      }
+
+      if (isInRemainderIsland() && state.currentWorld <= 4) {
+        document.getElementById('areaName').textContent = `${wData.name}【南東の龍尾島：あまりの島】`;
+        document.getElementById('areaMathDesc').textContent = '⚠️ ここは「あまりの 龍尾島」！ わり切れない（あまりのある）問題が でるぞ！';
+        return;
+      }
+
+      document.getElementById('areaName').textContent = wData.name;
+      document.getElementById('areaMathDesc').textContent = wData.mathDesc;
+    }
+
+    function setMapMessage(htmlText) {
+      document.getElementById('mapMessage').innerHTML = htmlText;
+    }
+
+    function switchMap(mapName, nx, ny) {
+      sfx.stairs();
+      state.currentMap = mapName;
+      state.px = nx;
+      state.py = ny;
+      state.renderX = nx;
+      state.renderY = ny;
+      updateAreaBanner();
+      document.getElementById('minimapLabel').textContent =
+        mapName === 'world' ? '龍爪群島ちず' : (mapName === 'town' ? '町のちず' : 'どうくつちず');
+    }
+
+    function isAnyModalOpen() {
+      return !document.getElementById('modalCollection').classList.contains('hidden') ||
+             !document.getElementById('modalShop').classList.contains('hidden') ||
+             !document.getElementById('modalWorldSelect').classList.contains('hidden') ||
+             !document.getElementById('modalSpellShow').classList.contains('hidden') ||
+             !document.getElementById('modalSpellInput').classList.contains('hidden');
+    }
+
+    function tryMove(dx, dy) {
+      if (state.screen !== 'map' || isAnyModalOpen()) return;
+
+      if (dx < 0) state.dir = 'left';
+      else if (dx > 0) state.dir = 'right';
+      else if (dy < 0) state.dir = 'up';
+      else if (dy > 0) state.dir = 'down';
+
+      const nx = state.px + dx;
+      const ny = state.py + dy;
+      const mapObj = MAPS[state.currentMap];
+      const wData = WORLDS[state.currentWorld - 1];
+
+      if (nx < 0 || ny < 0 || nx >= mapObj.w || ny >= mapObj.h) {
+        sfx.bump();
+        return;
+      }
+
+      if (state.currentMap === 'town') {
+        const npc = wData.npcs.find(n => n.x === nx && n.y === ny);
+        if (npc) {
+          sfx.beep();
+          setMapMessage(npc.msg);
+          return;
+        }
+      }
+
+      const tile = mapObj.data[ny][nx];
+
+      if (tile === 13) {
+        openShop();
+        return;
+      }
+
+      if (state.currentMap === 'world' && (tile === 16 || tile === 17)) {
+        const orb = activeOrbs.find(o => o.x === nx && o.y === ny);
+        if (orb) {
+          if (!orb.lit) {
+            orb.lit = true;
+            if (!state.litOrbs.includes(orb.id)) state.litOrbs.push(orb.id);
+            MAPS.world.data[ny][nx] = 17;
+            updateBossBridgeTiles(state.currentWorld);
+            saveGame();
+            updateAreaBanner();
+
+            const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${state.currentWorld}_orb${i}`)).length;
+            if (litCount >= 3) {
+              sfx.inn();
+              const overlay = document.getElementById('screenOverlay');
+              overlay.classList.remove('anim-encounter');
+              void overlay.offsetWidth;
+              overlay.classList.add('anim-encounter');
+              setMapMessage(`✨ ${orb.islandName}の 龍玉が かがやき、3つの 龍玉が そろった！！\n<span class="text-amber-300 font-bold">🌈 北東の 龍神祭壇へ わたる 封印の橋が あらわれた！！</span>`);
+            } else {
+              sfx.chest();
+              setMapMessage(`🔮 ${orb.islandName}の「龍玉の台座」に 光が ともった！（${litCount} / 3）\nのこり ${3 - litCount}つの 島の 龍玉も ともそう！`);
+            }
+          } else {
+            sfx.beep();
+            const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${state.currentWorld}_orb${i}`)).length;
+            setMapMessage(`🔮 ${orb.islandName}の 龍玉は まばゆく かがやいている！（ただいま ${litCount} / 3）`);
+          }
+        }
+        return;
+      }
+
+      if (tile === 0 || tile === 8) {
+        sfx.bump();
+        if (state.currentMap === 'world' && tile === 0 && nx >= 31 && nx <= 33 && (ny === 14 || ny === 15)) {
+          const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${state.currentWorld}_orb${i}`)).length;
+          setMapMessage(`🔒 ここは 封印されている！ 西・南東・北西の 3つの島にある「龍玉の台座」を すべて ともそう！（ただいま ${litCount} / 3）`);
+        }
+        return;
+      }
+
+      const wasInRemIsland = isInRemainderIsland();
+      state.px = nx;
+      state.py = ny;
+      state.stepCount += 1;
+      sfx.step();
+      updateAreaBanner();
+
+      if (!wasInRemIsland && isInRemainderIsland() && state.currentWorld <= 4) {
+        setMapMessage('⚠️ <span class="text-amber-300 font-bold">南東の「龍尾島（あまりの島）」に はいった！</span>\nこの 島で であう モンスターは すべて「あまりのある わり算」を だしてくるぞ！');
+      }
+
+      if (state.currentMap === 'world' && tile === 10) {
+        state.savedWorldPos = { x: nx, y: ny + 1 };
+        switchMap('town', 7, 8);
+        setMapMessage(`🏰 ${wData.townName}に やってきた！\n上の「龍神屋」で 強力な 龍剣と たてを そろえよう！`);
+        return;
+      }
+
+      if (state.currentMap === 'world' && tile === 11) {
+        state.savedWorldPos = { x: nx, y: ny + 1 };
+        switchMap('cave', 8, 9);
+        setMapMessage(`🕳️ ${wData.caveName}に はいった！\nおくには たからばこと 強大な 龍族が まっている！`);
+        return;
+      }
+
+      if ((state.currentMap === 'town' || state.currentMap === 'cave') && tile === 14) {
+        switchMap('world', state.savedWorldPos.x, state.savedWorldPos.y);
+        setMapMessage('龍爪群島マップに もどった！');
+        return;
+      }
+
+      if (tile === 7) {
+        sfx.inn();
+        state.hp = state.maxHp;
+        state.mp = state.maxMp;
+        saveGame();
+        updateHUD();
+        const spell = generateResurrectionSpell();
+        setMapMessage(`🏨 やどやで ぐっすり やすみ、HP・MPが ぜんかいふくした！\n<span class="text-emerald-300">📜 ふっかつのじゅもん：【 ${spell} 】</span>`);
+        return;
+      }
+
+      const chest = activeChests.find(c => c.map === state.currentMap && !c.opened && c.x === nx && c.y === ny);
+      if (chest) {
+        chest.opened = true;
+        if (!state.openedChests.includes(chest.id)) state.openedChests.push(chest.id);
+        mapObj.data[ny][nx] = state.currentMap === 'cave' ? 15 : (ny < 14 ? 4 : (nx < 15 || nx > 33 ? 3 : 1));
+        sfx.chest();
+
+        if (chest.type === 'gold') {
+          state.gold += chest.amount;
+          state.maxGold = Math.max(state.maxGold, state.gold);
+        } else if (chest.type === 'berry') {
+          state.maxHp += chest.amount;
+          state.hp = state.maxHp;
+        } else if (chest.type === 'magic_nut') {
+          state.maxMp += chest.amount;
+          state.mp = state.maxMp;
+        }
+        saveGame();
+        updateHUD();
+        setMapMessage(`✨ <span class="text-amber-300">${chest.msg}</span>`);
+        return;
+      }
+
+      const boss = activeBosses.find(b => b.map === state.currentMap && !b.defeated && b.x === nx && b.y === ny);
+      if (boss) {
+        const monster = MONSTERS.find(m => m.id === boss.monsterId);
+        startBattle(monster, boss);
+        return;
+      }
+
+      if (state.currentMap !== 'town' && tile !== 6 && !(state.currentMap === 'world' && nx === 23 && ny === 23)) {
+        const rate = state.currentMap === 'cave' ? 0.15 : 0.12;
+        if (state.stepCount > 4 && Math.random() < rate) {
+          state.stepCount = 0;
+          const pool = MONSTERS.filter(m => m.world === state.currentWorld && !m.isWorldBoss && !m.id.endsWith('_sub'));
+          const chosen = pool[Math.floor(Math.random() * pool.length)] || MONSTERS[0];
+          startBattle(chosen, null);
+        }
+      }
+    }
+
+    function startMoveDir(dx, dy) {
+      touchDir = { dx, dy };
+      tryMove(dx, dy);
+      state.moveCooldown = 14;
+    }
+    function stopMoveDir() {
+      touchDir = null;
+    }
+
+    // =========================================================
+    // 9. 5ワールド別テーマカラー＆2Dピクセルマップ描画（砂浜境界線つき）
+    // =========================================================
+    const mapCanvas = document.getElementById('mapCanvas');
+    const ctx = mapCanvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimapCanvas');
+    const mctx = miniCanvas.getContext('2d');
+    const TILE_SIZE = 44;
+
+    const WORLD_PALETTES = {
+      1: { sea: '#0369a1', wave: '#38bdf8', shore: '#fde68a', foam: '#ffffff', ground: '#15803d', accent: '#22c55e', sub: '#065f46', danger: '#166534', north: '#4ade80', castle: '#14532d' },
+      2: { sea: '#450a0a', wave: '#fb923c', shore: '#fdba74', foam: '#fef08a', ground: '#44403c', accent: '#78716c', sub: '#ea580c', danger: '#7c2d12', north: '#57534e', castle: '#7f1d1d' },
+      3: { sea: '#0c4a6e', wave: '#38bdf8', shore: '#fef08a', foam: '#ffffff', ground: '#0f766e', accent: '#14b8a6', sub: '#06b6d4', danger: '#115e59', north: '#0d9488', castle: '#1e3a8a' },
+      4: { sea: '#1e1b4b', wave: '#a5b4fc', shore: '#fde047', foam: '#ffffff', ground: '#3730a3', accent: '#6366f1', sub: '#38bdf8', danger: '#312e81', north: '#4338ca', castle: '#1e1b4b' },
+      5: { sea: '#090514', wave: '#fde047', shore: '#f59e0b', foam: '#fef9c3', ground: '#2e1065', accent: '#6d28d9', sub: '#facc15', danger: '#4c1d95', north: '#3b0764', castle: '#701a75' }
+    };
+
+    function drawTile(mapObj, x, y, px, py, frame) {
+      const t = mapObj.data[y][x];
+      const pal = WORLD_PALETTES[state.currentWorld];
+      const S = TILE_SIZE + 0.6;
+
+      if (t === 0) {
+        ctx.fillStyle = pal.sea;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = pal.wave;
+        const w = Math.sin(frame * 0.08 + x + y) * 3;
+        ctx.fillRect(px + 8 + w, py + 12, 12, 3);
+        ctx.fillRect(px + 20 - w, py + 28, 12, 3);
+      } else if (t === 1) {
+        ctx.fillStyle = pal.ground;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(px + 10, py + 12, 4, 5);
+        ctx.fillRect(px + 28, py + 26, 4, 5);
+      } else if (t === 2) {
+        ctx.fillStyle = state.currentMap === 'town' ? '#64748b' : pal.ground;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(px + 18, py + 28, 8, 12);
+        ctx.fillStyle = pal.sub;
+        ctx.beginPath(); ctx.arc(px + 22, py + 20, 14, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 3) {
+        ctx.fillStyle = pal.danger;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(px + 10, py + 16, 8, 4);
+      } else if (t === 4) {
+        ctx.fillStyle = pal.north;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = pal.wave;
+        ctx.fillRect(px + 8, py + 12, 10, 4);
+      } else if (t === 5) {
+        ctx.fillStyle = pal.castle;
+        ctx.fillRect(px, py, S, S);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      } else if (t === 6) {
+        ctx.fillStyle = pal.sea;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(px + 5, py + 6, TILE_SIZE - 10, 3);
+        ctx.fillRect(px + 5, py + TILE_SIZE - 9, TILE_SIZE - 10, 3);
+      } else if (t === 7) {
+        ctx.fillStyle = state.currentMap === 'town' ? '#64748b' : pal.ground;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px + 6, py + 14, 32, 26);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.moveTo(px + 4, py + 14); ctx.lineTo(px + 22, py + 2); ctx.lineTo(px + 40, py + 14); ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(px + 18, py + 26, 8, 14);
+      } else if (t === 8) {
+        ctx.fillStyle = state.currentMap === 'cave' ? '#1e293b' : '#334155';
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = state.currentMap === 'cave' ? '#0f172a' : '#64748b';
+        ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+      } else if (t === 9) {
+        ctx.fillStyle = state.currentMap === 'cave' ? '#44403c' : pal.ground;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(px + 8, py + 14, 28, 20);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 8, py + 14, 28, 20);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(px + 20, py + 21, 4, 6);
+      } else if (t === 10) {
+        ctx.fillStyle = pal.ground;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(px + 6, py + 12, 32, 28);
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.moveTo(px + 4, py + 12); ctx.lineTo(px + 22, py + 2); ctx.lineTo(px + 40, py + 12); ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 11px DotGothic16';
+        ctx.fillText('まち', px + 11, py + 30);
+      } else if (t === 11) {
+        ctx.fillStyle = pal.north;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.arc(px + 22, py + 26, 17, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath(); ctx.arc(px + 22, py + 28, 11, Math.PI, 0); ctx.fill();
+      } else if (t === 12) {
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(px, py, S, S);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      } else if (t === 13) {
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(px + 2, py + 12, TILE_SIZE - 4, 24);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 11px DotGothic16';
+        ctx.fillText('龍神屋', px + 5, py + 28);
+      } else if (t === 14) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 11px DotGothic16';
+        ctx.fillText('でぐち', px + 6, py + 26);
+      } else if (t === 15) {
+        ctx.fillStyle = '#44403c';
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(px + 12, py + 14, 6, 4);
+      } else if (t === 16 || t === 17) {
+        // 龍玉の台座（16: 未点灯 / 17: 点灯済み）
+        const isLit = (t === 17);
+        ctx.fillStyle = y < 14 ? pal.north : pal.danger;
+        ctx.fillRect(px, py, S, S);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 10, py + 24, 24, 14);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(px + 13, py + 20, 18, 6);
+        if (isLit) {
+          const glow = 0.35 + Math.sin(frame * 0.15) * 0.15;
+          ctx.fillStyle = `rgba(56, 189, 248, ${glow})`;
+          ctx.beginPath(); ctx.arc(px + 22, py + 15, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(px + 22, py + 15, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(px + 19, py + 12, 3, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.arc(px + 22, py + 15, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+
+      // 陸地と海（t === 0）の境目をくっきり見やすくする砂浜＆波打ち際ライン描画
+      if (state.currentMap === 'world' && t !== 0 && t !== 6) {
+        const isSea = (nx, ny) => {
+          if (nx < 0 || ny < 0 || nx >= mapObj.w || ny >= mapObj.h) return true;
+          return mapObj.data[ny][nx] === 0;
+        };
+        const topSea    = isSea(x, y - 1);
+        const bottomSea = isSea(x, y + 1);
+        const leftSea   = isSea(x - 1, y);
+        const rightSea  = isSea(x + 1, y);
+
+        if (topSea || bottomSea || leftSea || rightSea) {
+          const shoreW = 6;
+          const foamW = 2;
+          if (topSea) {
+            ctx.fillStyle = pal.shore;
+            ctx.fillRect(px, py, S, shoreW);
+            ctx.fillStyle = pal.foam;
+            ctx.fillRect(px, py, S, foamW);
+          }
+          if (bottomSea) {
+            ctx.fillStyle = pal.shore;
+            ctx.fillRect(px, py + TILE_SIZE - shoreW, S, shoreW);
+            ctx.fillStyle = pal.foam;
+            ctx.fillRect(px, py + TILE_SIZE - foamW, S, foamW);
+          }
+          if (leftSea) {
+            ctx.fillStyle = pal.shore;
+            ctx.fillRect(px, py, shoreW, S);
+            ctx.fillStyle = pal.foam;
+            ctx.fillRect(px, py, foamW, S);
+          }
+          if (rightSea) {
+            ctx.fillStyle = pal.shore;
+            ctx.fillRect(px + TILE_SIZE - shoreW, py, shoreW, S);
+            ctx.fillStyle = pal.foam;
+            ctx.fillRect(px + TILE_SIZE - foamW, py, foamW, S);
+          }
+        }
+      }
+    }
+
+    function drawHero(px, py, frame) {
+      const bob = Math.abs(Math.sin(frame * 0.2)) * 2;
+      const evo = getHeroEvolution(state.lv);
+
+      if (evo.tier >= 3) {
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.24 + Math.sin(frame * 0.15) * 0.12})`;
+        ctx.beginPath(); ctx.arc(px + 22, py + 22, 23, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath(); ctx.ellipse(px + 22, py + 39, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = evo.tier >= 2 ? '#7e22ce' : (evo.tier >= 1 ? '#dc2626' : '#0284c7');
+      ctx.fillRect(px + 11, py + 18 - bob, 22, 16);
+
+      ctx.fillStyle = evo.tier >= 2 ? '#facc15' : (evo.tier >= 1 ? '#e2e8f0' : '#2563eb');
+      ctx.fillRect(px + 13, py + 18 - bob, 18, 15);
+
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(px + 14, py + 7 - bob, 16, 12);
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(px + 13, py + 4 - bob, 18, 5);
+      ctx.fillStyle = evo.tier >= 2 ? '#fde047' : '#facc15';
+      ctx.fillRect(px + 14, py + 7 - bob, 16, evo.tier >= 2 ? 3 : 2);
+
+      ctx.fillStyle = '#000000';
+      if (state.dir === 'down') {
+        ctx.fillRect(px + 17, py + 12 - bob, 2, 3);
+        ctx.fillRect(px + 25, py + 12 - bob, 2, 3);
+      } else if (state.dir === 'left') {
+        ctx.fillRect(px + 15, py + 12 - bob, 2, 3);
+      } else if (state.dir === 'right') {
+        ctx.fillRect(px + 27, py + 12 - bob, 2, 3);
+      }
+
+      ctx.fillStyle = state.weaponAtk >= 45 ? '#fde047' : (state.weaponAtk >= 18 ? '#38bdf8' : '#f8fafc');
+      ctx.fillRect(px + 33, py + 8 - bob, 4, 18);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(px + 31, py + 24 - bob, 8, 3);
+    }
+
+    function drawNPC(npc, px, py, frame) {
+      const bob = Math.sin(frame * 0.1 + npc.x) * 1.5;
+      ctx.fillStyle = npc.color;
+      ctx.fillRect(px + 13, py + 18 + bob, 18, 16);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(px + 14, py + 7 + bob, 16, 11);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(px + 17, py + 12 + bob, 2, 2);
+      ctx.fillRect(px + 25, py + 12 + bob, 2, 2);
+    }
+
+    function drawBossSymbolOnMap(boss, px, py, frame) {
+      const pulse = Math.sin(frame * 0.12) * 2;
+      const S = TILE_SIZE / 16; // 16x16 ピクセルアートスケール (2.75px)
+      const ox = px;
+      const oy = py - pulse;
+      const r = (gx, gy, gw, gh, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(ox + gx * S, oy + gy * S, gw * S, gh * S);
+      };
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(px + 22, py + 40, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 戦い画面のSVGと完全に同じ16x16ドット絵・配色で描画
+      switch (boss.monsterId) {
+        // --- ワールドボス5体 ---
+        case 'w1_boss': // 風龍シルフィード
+          r(0,2,4,8,'#6ee7b7'); r(12,2,4,8,'#6ee7b7');
+          r(4,2,8,5,'#10b981'); r(3,0,2,3,'#fde047'); r(11,0,2,3,'#fde047');
+          r(5,4,2,1,'#ffffff'); r(9,4,2,1,'#ffffff');
+          r(4,7,8,7,'#047857'); r(6,8,4,4,'#fef08a');
+          break;
+        case 'w2_boss': // 炎龍イグニール
+          r(0,2,4,8,'#fb923c'); r(12,2,4,8,'#fb923c');
+          r(4,2,8,5,'#b91c1c'); r(3,0,2,3,'#fde047'); r(11,0,2,3,'#fde047');
+          r(5,4,2,1,'#ffffff'); r(9,4,2,1,'#ffffff');
+          r(4,7,8,7,'#991b1b'); r(6,8,4,4,'#facc15');
+          break;
+        case 'w3_boss': // 水龍リヴァイア
+          r(0,2,4,8,'#67e8f9'); r(12,2,4,8,'#67e8f9');
+          r(4,2,8,5,'#0284c7'); r(3,0,2,3,'#fde047'); r(11,0,2,3,'#fde047');
+          r(5,4,2,1,'#ffffff'); r(9,4,2,1,'#ffffff');
+          r(4,7,8,7,'#1e40af'); r(6,8,4,4,'#a5f3fc');
+          break;
+        case 'w4_boss': // 雷龍バハムート
+          r(0,1,4,9,'#fef08a'); r(12,1,4,9,'#fef08a');
+          r(4,2,8,5,'#4338ca'); r(3,0,2,3,'#facc15'); r(11,0,2,3,'#facc15');
+          r(5,4,2,1,'#38bdf8'); r(9,4,2,1,'#38bdf8');
+          r(3,7,10,7,'#312e81'); r(6,8,4,4,'#fde047');
+          break;
+        case 'w5_boss': // そうせい龍神オメガ
+          r(4,0,8,2,'#fde047'); r(0,1,4,10,'#facc15'); r(12,1,4,10,'#facc15');
+          r(4,2,8,5,'#ffffff'); r(5,4,2,1,'#ef4444'); r(9,4,2,1,'#ef4444');
+          r(3,7,10,7,'#312e81'); r(6,8,4,4,'#38bdf8');
+          r(4,14,8,2,'#fde047');
+          break;
+
+        // --- 洞窟の中ボス5体 ---
+        case 'w1_sub': // ストームワイバーン
+          r(1,3,4,7,'#34d399'); r(11,3,4,7,'#34d399');
+          r(5,2,6,5,'#059669'); r(4,1,2,2,'#facc15'); r(10,1,2,2,'#facc15');
+          r(6,4,1,1,'#ef4444'); r(9,4,1,1,'#ef4444');
+          r(5,7,6,6,'#047857'); r(6,13,4,2,'#10b981');
+          break;
+        case 'w2_sub': // ボルケーノレックス
+          r(4,1,8,5,'#991b1b'); r(6,0,4,1,'#facc15');
+          r(5,3,2,1,'#fef08a'); r(9,3,2,1,'#fef08a');
+          r(3,6,10,7,'#dc2626'); r(1,7,2,4,'#f97316'); r(13,7,2,4,'#f97316');
+          r(4,13,3,2,'#450a0a'); r(9,13,3,2,'#450a0a');
+          break;
+        case 'w3_sub': // 深海りゅうヒュドラ
+          r(2,2,3,5,'#0284c7'); r(6,1,4,6,'#0369a1'); r(11,2,3,5,'#0284c7');
+          r(3,4,1,1,'#facc15'); r(7,3,2,1,'#ef4444'); r(12,4,1,1,'#facc15');
+          r(3,7,10,7,'#1e3a8a'); r(6,8,4,4,'#22d3ee');
+          break;
+        case 'w4_sub': // サンダーワイバーン
+          r(1,3,4,7,'#fde047'); r(11,3,4,7,'#fde047');
+          r(4,2,8,5,'#a16207'); r(5,4,2,1,'#ef4444'); r(9,4,2,1,'#ef4444');
+          r(4,7,8,7,'#ca8a04'); r(6,8,4,4,'#38bdf8');
+          break;
+        case 'w5_sub': // コスモバハムート
+          r(0,2,4,8,'#38bdf8'); r(12,2,4,8,'#38bdf8');
+          r(4,2,8,5,'#4c1d95'); r(3,0,2,3,'#facc15'); r(11,0,2,3,'#facc15');
+          r(4,7,8,7,'#6b21a8'); r(6,8,4,4,'#f472b6');
+          break;
+      }
+    }
+
+    function drawMinimap() {
+      const mapObj = MAPS[state.currentMap];
+      const pal = WORLD_PALETTES[state.currentWorld];
+      const mw = miniCanvas.width;
+      const mh = miniCanvas.height;
+      const cw = mw / mapObj.w;
+      const ch = mh / mapObj.h;
+
+      for (let y = 0; y < mapObj.h; y++) {
+        for (let x = 0; x < mapObj.w; x++) {
+          const t = mapObj.data[y][x];
+          if (t === 0) mctx.fillStyle = pal.sea;
+          else if (t === 1 || t === 2) mctx.fillStyle = pal.ground;
+          else if (t === 3) mctx.fillStyle = pal.danger;
+          else if (t === 4) mctx.fillStyle = pal.north;
+          else if (t === 5) mctx.fillStyle = '#a855f7';
+          else if (t === 6) mctx.fillStyle = '#d97706';
+          else if (t === 7 || t === 10) mctx.fillStyle = '#ef4444';
+          else if (t === 9) mctx.fillStyle = '#facc15';
+          else if (t === 16) mctx.fillStyle = '#94a3b8';
+          else if (t === 17) mctx.fillStyle = '#38bdf8';
+          else mctx.fillStyle = '#475569';
+          mctx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+        }
+      }
+      mctx.fillStyle = '#ffffff';
+      mctx.fillRect(state.px * cw - 1, state.py * ch - 1, cw + 2, ch + 2);
+    }
+
+    let animFrame = 0;
+    function gameLoop() {
+      animFrame++;
+
+      if (state.screen === 'map') {
+        if (state.moveCooldown > 0) {
+          state.moveCooldown--;
+        } else if (!isAnyModalOpen()) {
+          if (keysDown['ArrowUp'] || keysDown['w'] || keysDown['W']) { tryMove(0, -1); state.moveCooldown = 7; }
+          else if (keysDown['ArrowDown'] || keysDown['s'] || keysDown['S']) { tryMove(0, 1); state.moveCooldown = 7; }
+          else if (keysDown['ArrowLeft'] || keysDown['a'] || keysDown['A']) { tryMove(-1, 0); state.moveCooldown = 7; }
+          else if (keysDown['ArrowRight'] || keysDown['d'] || keysDown['D']) { tryMove(1, 0); state.moveCooldown = 7; }
+          else if (touchDir) { tryMove(touchDir.dx, touchDir.dy); state.moveCooldown = 7; }
+        }
+
+        state.renderX += (state.px - state.renderX) * 0.3;
+        state.renderY += (state.py - state.renderY) * 0.3;
+
+        const rect = mapCanvas.getBoundingClientRect();
+        if (rect.width > 0 && (mapCanvas.width !== Math.floor(rect.width) || mapCanvas.height !== Math.floor(rect.height))) {
+          mapCanvas.width = Math.floor(rect.width);
+          mapCanvas.height = Math.floor(rect.height);
+        }
+
+        const cw = mapCanvas.width;
+        const ch = mapCanvas.height;
+        const mapObj = MAPS[state.currentMap];
+        const pal = WORLD_PALETTES[state.currentWorld];
+
+        ctx.fillStyle = state.currentMap === 'cave' ? '#090d16' : pal.sea;
+        ctx.fillRect(0, 0, cw, ch);
+
+        const camX = state.renderX * TILE_SIZE + TILE_SIZE / 2 - cw / 2;
+        const camY = state.renderY * TILE_SIZE + TILE_SIZE / 2 - ch / 2;
+
+        const startCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+        const endCol = Math.min(mapObj.w - 1, Math.ceil((camX + cw) / TILE_SIZE));
+        const startRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+        const endRow = Math.min(mapObj.h - 1, Math.ceil((camY + ch) / TILE_SIZE));
+
+        for (let y = startRow; y <= endRow; y++) {
+          for (let x = startCol; x <= endCol; x++) {
+            drawTile(mapObj, x, y, Math.floor(x * TILE_SIZE - camX), Math.floor(y * TILE_SIZE - camY), animFrame);
+          }
+        }
+
+        if (state.currentMap === 'town') {
+          const wData = WORLDS[state.currentWorld - 1];
+          wData.npcs.forEach(npc => {
+            drawNPC(npc, Math.floor(npc.x * TILE_SIZE - camX), Math.floor(npc.y * TILE_SIZE - camY), animFrame);
+          });
+        }
+
+        activeBosses.forEach(b => {
+          if (b.map === state.currentMap && !b.defeated) {
+            drawBossSymbolOnMap(b, Math.floor(b.x * TILE_SIZE - camX), Math.floor(b.y * TILE_SIZE - camY), animFrame);
+          }
+        });
+
+        drawHero(Math.floor(state.renderX * TILE_SIZE - camX), Math.floor(state.renderY * TILE_SIZE - camY), animFrame);
+
+        if (animFrame % 6 === 0) drawMinimap();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================
+    // 10. ショップ＆ワールド選択モーダル
+    // =========================================================
+    function openShop() {
+      sfx.beep();
+      const wData = WORLDS[state.currentWorld - 1];
+      document.getElementById('shopTitle').textContent = `⚔️ ${wData.townName}の 龍神かじ屋`;
+      document.getElementById('shopFeedback').textContent = '';
+      renderShopItems();
+      document.getElementById('modalShop').classList.remove('hidden');
+    }
+
+    function closeShop() {
+      sfx.beep();
+      document.getElementById('modalShop').classList.add('hidden');
+    }
+
+    function renderShopItems() {
+      document.getElementById('shopGold').textContent = state.gold;
+      const wData = WORLDS[state.currentWorld - 1];
+      const grid = document.getElementById('shopItemsGrid');
+      grid.innerHTML = wData.shopItems.map(item => {
+        const owned = (item.type === 'weapon' && state.weaponAtk >= item.power) ||
+                      (item.type === 'shield' && state.shieldDef >= item.power);
+        const canBuy = state.gold >= item.price && !owned;
+        return `
+          <div class="border-2 ${owned ? 'border-slate-600 bg-slate-900/60' : 'border-white bg-slate-900'} rounded-xl p-[0.9cqw] flex justify-between items-center">
+            <div>
+              <div class="text-[1.25cqw] font-bold ${owned ? 'text-slate-400' : 'text-amber-300'}">${item.name}</div>
+              <div class="text-[1cqw] text-slate-300">${item.desc}</div>
+            </div>
+            <button onclick="buyShopItem('${item.id}')" ${canBuy ? '' : 'disabled'}
+              class="px-[1cqw] py-[0.5cqw] rounded-lg font-bold text-[1.1cqw] retro-btn ${
+                owned ? 'bg-slate-700 text-slate-400' :
+                (canBuy ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-800 text-slate-500 border border-slate-600')
+              }">
+              ${owned ? 'そうび中' : `${item.price} G`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buyShopItem(itemId) {
+      const wData = WORLDS[state.currentWorld - 1];
+      const item = wData.shopItems.find(i => i.id === itemId);
+      if (!item || state.gold < item.price) return;
+
+      state.gold -= item.price;
+      sfx.buy();
+
+      if (item.type === 'weapon') {
+        state.weaponAtk = item.power;
+        state.weaponName = item.name;
+      } else if (item.type === 'shield') {
+        state.shieldDef = item.power;
+        state.shieldName = item.name;
+      } else if (item.type === 'potion') {
+        state.hp = state.maxHp;
+        state.mp = state.maxMp;
+      }
+
+      saveGame();
+      updateHUD();
+      renderShopItems();
+      document.getElementById('shopFeedback').textContent = `✨「${item.name}」を こうにゅうした！ ありがとう！`;
+    }
+
+    function openWorldSelectModal() {
+      sfx.beep();
+      const grid = document.getElementById('worldSelectGrid');
+      grid.innerHTML = WORLDS.map(w => {
+        const unlocked = w.id <= state.unlockedWorld;
+        const cleared = state.clearedWorlds.includes(w.id);
+        const isCurrent = w.id === state.currentWorld;
+        return `
+          <div class="border-2 ${isCurrent ? 'border-amber-300 bg-slate-800' : (unlocked ? 'border-white bg-slate-900' : 'border-slate-700 bg-slate-950 opacity-50')} rounded-xl p-[0.8cqw] flex justify-between items-center">
+            <div>
+              <div class="flex items-center gap-[0.6cqw]">
+                <span class="font-bold text-[1.2cqw] ${unlocked ? 'text-amber-300' : 'text-slate-500'}">${w.badge}「${w.name}」</span>
+                ${cleared ? '<span class="bg-emerald-500 text-black text-[0.9cqw] font-bold px-[0.5cqw] rounded">クリアずみ</span>' : ''}
+                ${isCurrent ? '<span class="bg-cyan-400 text-black text-[0.9cqw] font-bold px-[0.5cqw] rounded">いまココ</span>' : ''}
+              </div>
+              <div class="text-[0.98cqw] text-slate-300 mt-[0.2cqw]">${unlocked ? w.mathDesc : 'まえの 龍島の ボスを たおすと ひらかれるよ！'}</div>
+            </div>
+            <button onclick="selectWorldFromModal(${w.id})" ${unlocked && !isCurrent ? '' : 'disabled'}
+              class="px-[1.1cqw] py-[0.5cqw] rounded-lg font-bold text-[1.1cqw] retro-btn ${
+                isCurrent ? 'bg-slate-700 text-cyan-300' :
+                (unlocked ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-900 text-slate-600')
+              }">
+              ${isCurrent ? 'たんけん中' : (unlocked ? 'この 龍島へ' : '🔒 まだ いけない')}
+            </button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('modalWorldSelect').classList.remove('hidden');
+    }
+
+    function closeWorldSelectModal() {
+      sfx.beep();
+      document.getElementById('modalWorldSelect').classList.add('hidden');
+    }
+
+    function selectWorldFromModal(worldNum) {
+      closeWorldSelectModal();
+      enterWorld(worldNum);
+    }
+
+    // =========================================================
+    // 11. わり算の筆算ステップ解析エンジン＆教科書準拠問題生成
+    // =========================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function buildDivisionSteps(dividendStr, divisor, decimalPlaces = 0, padZeros = 0) {
+      let fullDividendStr = dividendStr;
+      for (let i = 0; i < padZeros; i++) {
+        fullDividendStr += '0';
+      }
+
+      const numCols = fullDividendStr.length;
+      const digits = fullDividendStr.split('').map(Number);
+
+      let firstIdx = 0;
+      let curVal = digits[0];
+      while (curVal < divisor && firstIdx + 1 < numCols) {
+        if (decimalPlaces > 0 && firstIdx === numCols - decimalPlaces - 1) {
+          break;
+        }
+        firstIdx++;
+        curVal = curVal * 10 + digits[firstIdx];
+      }
+
+      const cycles = [];
+      let rem = 0;
+      for (let c = firstIdx; c < numCols; c++) {
+        const broughtDigit = digits[c];
+        const target = (c === firstIdx) ? curVal : (rem * 10 + broughtDigit);
+        const q = Math.floor(target / divisor);
+        const prod = q * divisor;
+        const nextRem = target - prod;
+
+        cycles.push({
+          colIdx: c,
+          target,
+          targetStr: String(target),
+          q,
+          prod,
+          prodStr: String(prod),
+          rem: nextRem,
+          remStr: String(nextRem),
+          broughtDigit: (c === firstIdx) ? null : broughtDigit
+        });
+        rem = nextRem;
+      }
+
+      const leadingZeros = [];
+      if (decimalPlaces > 0) {
+        const intLen = numCols - decimalPlaces;
+        for (let c = 0; c < firstIdx; c++) {
+          if (c >= intLen - 1) {
+            leadingZeros.push(c);
+          }
+        }
+      }
+
+      return {
+        dividendStr,
+        fullDividendStr,
+        divisor,
+        divisorStr: String(divisor),
+        decimalPlaces,
+        padZeros,
+        numCols,
+        cycles,
+        leadingZeros,
+        finalRem: rem
+      };
+    }
+
+    function createUniqueDivisionProblem(worldNum, cmd) {
+      const wantRemainder = (worldNum <= 4) && isInRemainderIsland() && (cmd === 'attack');
+      let spec = null;
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        spec = generateDivisionSpec(worldNum, cmd, wantRemainder);
+        const key = `${spec.dividendStr}/${spec.divisor}/${spec.padZeros || 0}/${wantRemainder ? 'R' : 'E'}`;
+        if (!state.usedProblemKeys.includes(key)) {
+          state.usedProblemKeys.push(key);
+          if (state.usedProblemKeys.length > 25) state.usedProblemKeys.shift();
+          break;
+        }
+      }
+
+      return buildDivisionSteps(spec.dividendStr, spec.divisor, spec.decimalPlaces || 0, spec.padZeros || 0);
+    }
+
+    function generateDivisionSpec(worldNum, cmd, wantRemainder = false) {
+      // ぼうぎょ・ホイミはどの世界・どの島でもやさしい (2けた)÷(1けた) わり切れる筆算
+      if (cmd === 'defend' || cmd === 'hoimi') {
+        const d = randInt(2, 6);
+        const q1 = randInt(1, 3);
+        const q0 = randInt(1, 4);
+        const q = q1 * 10 + q0;
+        const n = q * d;
+        if (n >= 24 && n <= 98) return { dividendStr: String(n), divisor: d };
+        return { dividendStr: '72', divisor: 3 };
+      }
+
+      // ベホイミは (3けた)÷(1けた) わり切れる筆算
+      if (cmd === 'behoimi') {
+        const d = randInt(3, 7);
+        const q = randInt(112, 245);
+        const n = q * d;
+        if (n >= 336 && n <= 980) return { dividendStr: String(n), divisor: d };
+        return { dividendStr: '834', divisor: 3 };
+      }
+
+      if (worldNum === 1) {
+        // 第1世界：(2けた)÷(1けた)
+        if (wantRemainder) {
+          // 南東の龍尾島専用：あまりのある筆算（教科書P.40〜41）
+          const pairs = [
+            [93,4],[73,5],[94,8],[80,6],[75,2],[79,4],[76,3],[85,7],[74,4],[55,2],[82,4],
+            [83,4],[62,3],[95,9],[61,3],[89,4],[67,5],[91,6],[58,3],[87,4],[71,3]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        } else {
+          // 他の島・洞窟・ボス専用：わり切れる筆算（教科書P.38〜41）
+          const pairs = [
+            [72,3],[68,4],[96,6],[84,7],[57,3],[80,5],[75,3],[52,2],[65,5],[78,3],[81,3],[96,4],[76,4],[84,6],
+            [68,2],[84,4],[69,3],[96,3],[48,4],[36,3],[64,2],[99,3],[62,2],[90,6],[85,5],[91,7],[98,7]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        }
+      } else if (worldNum === 2) {
+        // 第2世界：(3けた)÷(1けた)（教科書P.42〜44）
+        if (wantRemainder) {
+          // 南東の龍尾島専用：あまりのある3けた÷1けた
+          const pairs = [
+            [638,3],[877,6],[928,3],[667,4],[242,3],[245,8],[363,4],[243,6],[203,9],[352,5],[352,7],
+            [745,3],[518,4],[419,6],[625,3],[815,4],[539,5],[467,7],[715,8]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        } else {
+          // 他の島・洞窟・ボス専用：わり切れる3けた÷1けた
+          const pairs = [
+            [834,3],[314,2],[753,3],[515,5],[756,4],[848,8],
+            [642,6],[627,3],[405,5],[816,4],[927,9],[618,6],[535,5],
+            [252,6],[156,4],[534,6],[329,7],[216,4],[315,5],[432,8],[288,6],[378,9]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        }
+      } else if (worldNum === 3) {
+        // 第3世界：(2けた・3けた)÷(2けた) 商が1けた（教科書P.106〜109）
+        if (wantRemainder) {
+          // 南東の龍尾島専用：あまりのある2けたわる数
+          const pairs = [
+            [69,17],[175,32],[155,46],[110,35],[314,43],[318,52],[280,45],[154,28],[302,36],[247,29],
+            [85,21],[94,31],[145,24],[198,35],[265,42],[189,26],[215,34],[290,48]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        } else {
+          // 他の島・洞窟・ボス専用：わり切れる2けたわる数
+          const pairs = [
+            [96,32],[96,24],[84,21],[36,12],[99,33],[75,25],[76,38],[92,23],[82,41],[69,23],[78,39],[72,24],[87,29],
+            [175,35],[124,31],[486,54],[110,55],[249,83],[238,34],[182,26],
+            [252,36],[168,28],[324,36],[52,13],[294,49],[75,15],[522,58],[200,25],[105,15],[215,43]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        }
+      } else if (worldNum === 4) {
+        // 第4世界：商が2けた・3けたになる (3けた・4けた)÷(2けた)（教科書P.110〜112）
+        if (wantRemainder) {
+          // 南東の龍尾島専用：あまりのある商が2けた・3けた
+          const pairs = [
+            [730,24],[550,26],[832,37],[314,13],[683,34],[861,28],[692,63],
+            [785,36],[500,35],[836,32],[473,15],[1485,26],[6451,36],[615,24],[890,32],[465,18]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        } else {
+          // 他の島・洞窟・ボス専用：わり切れる商が2けた・3けた
+          const pairs = [
+            [552,24],[672,32],[768,24],[825,25],[950,19],[884,34],[828,12],
+            [576,24],[792,36],[648,18],[912,38],[735,21],[864,27],
+            [9646,26],[2795,13],[1674,18],[5497,23],[4452,53]
+          ];
+          const [n, d] = pairs[randInt(0, pairs.length - 1)];
+          return { dividendStr: String(n), divisor: d };
+        }
+      } else {
+        // 第5世界：小数のわり算の筆算（教科書4年下 P.41〜47：すべてわり切れる）
+        const p = randInt(1, 4);
+        if (p === 1) {
+          // 小数÷1けた整数（例: 7.2÷3, 37.5÷5, 3.26÷2, 7.5÷3, 7.8÷6, 8.4÷4, 18.4÷4, 51.2÷8, 7.38÷6, 5.7÷3, 6.8÷2, 54.6÷7, 68.4÷6）
+          const list = [
+            { dividendStr: '72', divisor: 3, decimalPlaces: 1 },
+            { dividendStr: '375', divisor: 5, decimalPlaces: 1 },
+            { dividendStr: '326', divisor: 2, decimalPlaces: 2 },
+            { dividendStr: '75', divisor: 3, decimalPlaces: 1 },
+            { dividendStr: '78', divisor: 6, decimalPlaces: 1 },
+            { dividendStr: '84', divisor: 4, decimalPlaces: 1 },
+            { dividendStr: '184', divisor: 4, decimalPlaces: 1 },
+            { dividendStr: '512', divisor: 8, decimalPlaces: 1 },
+            { dividendStr: '738', divisor: 6, decimalPlaces: 2 },
+            { dividendStr: '57', divisor: 3, decimalPlaces: 1 },
+            { dividendStr: '68', divisor: 2, decimalPlaces: 1 },
+            { dividendStr: '546', divisor: 7, decimalPlaces: 1 },
+            { dividendStr: '684', divisor: 6, decimalPlaces: 1 }
+          ];
+          return list[randInt(0, list.length - 1)];
+        } else if (p === 2) {
+          // 商が1より小さい小数（例: 4.92÷6, 2.24÷7, 6.72÷8, 2.28÷3, 0.92÷4, 3.36÷6, 4.65÷5, 7.04÷8）
+          const list = [
+            { dividendStr: '492', divisor: 6, decimalPlaces: 2 },
+            { dividendStr: '224', divisor: 7, decimalPlaces: 2 },
+            { dividendStr: '672', divisor: 8, decimalPlaces: 2 },
+            { dividendStr: '228', divisor: 3, decimalPlaces: 2 },
+            { dividendStr: '092', divisor: 4, decimalPlaces: 2 },
+            { dividendStr: '336', divisor: 6, decimalPlaces: 2 },
+            { dividendStr: '465', divisor: 5, decimalPlaces: 2 },
+            { dividendStr: '704', divisor: 8, decimalPlaces: 2 }
+          ];
+          return list[randInt(0, list.length - 1)];
+        } else if (p === 3) {
+          // 小数÷2けた整数（例: 98.7÷21, 31.5÷45, 2.45÷35, 59.8÷23, 64.6÷38, 78.2÷17, 4.8÷12, 9.46÷43, 35.4÷59, 28.5÷15, 36.8÷46）
+          const list = [
+            { dividendStr: '987', divisor: 21, decimalPlaces: 1 },
+            { dividendStr: '315', divisor: 45, decimalPlaces: 1 },
+            { dividendStr: '245', divisor: 35, decimalPlaces: 2 },
+            { dividendStr: '598', divisor: 23, decimalPlaces: 1 },
+            { dividendStr: '646', divisor: 38, decimalPlaces: 1 },
+            { dividendStr: '782', divisor: 17, decimalPlaces: 1 },
+            { dividendStr: '48', divisor: 12, decimalPlaces: 1 },
+            { dividendStr: '946', divisor: 43, decimalPlaces: 2 },
+            { dividendStr: '354', divisor: 59, decimalPlaces: 1 },
+            { dividendStr: '285', divisor: 15, decimalPlaces: 1 },
+            { dividendStr: '368', divisor: 46, decimalPlaces: 1 }
+          ];
+          return list[randInt(0, list.length - 1)];
+        } else {
+          // わり進む筆算（0をつけたして割り切る：15.6÷8, 9.4÷8, 2.6÷4, 50÷4, 16.2÷12, 3.8÷8, 32.1÷25）
+          const list = [
+            { dividendStr: '156', divisor: 8, decimalPlaces: 1, padZeros: 1 },
+            { dividendStr: '94', divisor: 8, decimalPlaces: 1, padZeros: 2 },
+            { dividendStr: '26', divisor: 4, decimalPlaces: 1, padZeros: 1 },
+            { dividendStr: '50', divisor: 4, decimalPlaces: 0, padZeros: 1 },
+            { dividendStr: '162', divisor: 12, decimalPlaces: 1, padZeros: 1 },
+            { dividendStr: '38', divisor: 8, decimalPlaces: 1, padZeros: 2 },
+            { dividendStr: '321', divisor: 25, decimalPlaces: 1, padZeros: 1 }
+          ];
+          return list[randInt(0, list.length - 1)];
+        }
+      }
+    }
+
+    function formatDividendDisplay(prob) {
+      if (prob.decimalPlaces === 0) return prob.dividendStr;
+      const idx = prob.dividendStr.length - prob.decimalPlaces;
+      return prob.dividendStr.slice(0, idx) + '.' + prob.dividendStr.slice(idx);
+    }
+
+    // =========================================================
+    // 12. バトル開始・ステップごとのわり算筆算レンダリング＆途中連続攻撃
+    // =========================================================
+    function clearTimeAttackTimer() {
+      if (state.timeAttackTimer) {
+        clearInterval(state.timeAttackTimer);
+        state.timeAttackTimer = null;
+      }
+      if (state.critChanceTimer) {
+        clearTimeout(state.critChanceTimer);
+        state.critChanceTimer = null;
+      }
+      document.getElementById('timeAttackBarWrap').classList.add('hidden');
+    }
+
+    function startBattle(monster, bossObj) {
+      sfx.encounter();
+      keysDown['ArrowUp'] = keysDown['ArrowDown'] = keysDown['ArrowLeft'] = keysDown['ArrowRight'] = false;
+      touchDir = null;
+
+      const overlay = document.getElementById('screenOverlay');
+      overlay.classList.remove('anim-encounter');
+      void overlay.offsetWidth;
+      overlay.classList.add('anim-encounter');
+
+      state.enemy = monster;
+      state.enemyHp = monster.hp;
+      state.enemyMaxHp = monster.hp;
+      state.activeBoss = bossObj;
+      state.isDefending = false;
+
+      setTimeout(() => {
+        state.screen = 'battle';
+        document.getElementById('modeMap').classList.add('hidden');
+        document.getElementById('modeBattle').classList.remove('hidden');
+
+        const wData = WORLDS[monster.world - 1];
+        document.getElementById('btlAreaTag').textContent = wData.badge;
+        document.getElementById('enemyName').textContent = monster.name;
+        const spriteEl = document.getElementById('monsterSprite');
+        spriteEl.classList.remove('anim-enemy-defeat', 'anim-shake');
+        spriteEl.innerHTML = monster.svg;
+        updateBattleUI();
+
+        const intro = monster.isTimeAttack
+          ? `⏳ ${monster.name} が あらわれた！\n【さいしゅう けっせんルール】25びょう い内に わり算を とこう！`
+          : `${monster.name} が あらわれた！\nどうする？`;
+        setBattleMessage(intro);
+        closeSpellMenu();
+        setBattlePhase('command');
+      }, 420);
+    }
+
+    function setBattlePhase(phase) {
+      state.battlePhase = phase;
+      const isCommandView = (phase === 'command' || phase === 'enemy_turn');
+      const isLocked = (phase === 'enemy_turn');
+      const panelCmd = document.getElementById('panelCommand');
+      panelCmd.classList.toggle('hidden', !isCommandView);
+      panelCmd.classList.toggle('pointer-events-none', isLocked);
+      panelCmd.classList.toggle('opacity-60', isLocked);
+      document.getElementById('panelMath').classList.toggle('hidden', phase !== 'math');
+      document.getElementById('panelResult').classList.toggle('hidden', phase !== 'result');
+    }
+
+    function setBattleMessage(msg) {
+      document.getElementById('battleMessage').textContent = msg;
+    }
+
+    function openSpellMenu() {
+      if (state.battlePhase !== 'command') return;
+      sfx.beep();
+      const spells = [
+        { id: 'hoimi',    name: 'ホイミ',         mp: 3, reqLv: 1, desc: 'わり算で HPを 70 かいふく' },
+        { id: 'gira',     name: 'ドラゴンブレス', mp: 4, reqLv: 3, desc: 'けいさんなしで かならず 45 ダメージ！' },
+        { id: 'behoimi',  name: 'ベホイミ',       mp: 6, reqLv: 5, desc: 'わり算で HPを 160 かいふく' },
+        { id: 'ionazun',  name: '龍神ギガ斬り',   mp: 9, reqLv: 7, desc: '龍神のひかりで かならず 120 大ダメージ！' }
+      ];
+
+      const grid = document.getElementById('spellButtonsGrid');
+      grid.innerHTML = spells.map(sp => {
+        const unlocked = state.lv >= sp.reqLv;
+        const enoughMp = state.mp >= sp.mp;
+        if (!unlocked) {
+          return `<div class="border border-slate-700 rounded-lg p-[0.7cqw] text-slate-500 text-[1.05cqw]">？？？ (Lv.${sp.reqLv}でおぼえる)</div>`;
+        }
+        return `
+          <button onclick="castSpell('${sp.id}', ${sp.mp})" ${enoughMp ? '' : 'disabled'}
+            class="border ${enoughMp ? 'border-cyan-300 hover:bg-slate-800 text-white' : 'border-slate-700 text-slate-500'} rounded-lg p-[0.7cqw] text-left retro-btn">
+            <div class="flex justify-between font-bold text-[1.15cqw]">
+              <span class="text-cyan-300">${sp.name}</span>
+              <span>MP ${sp.mp}</span>
+            </div>
+            <div class="text-[0.95cqw] text-slate-300">${sp.desc}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('spellSubMenu').classList.remove('hidden');
+      document.getElementById('commandHintBox').classList.add('hidden');
+    }
+
+    function closeSpellMenu() {
+      document.getElementById('spellSubMenu').classList.add('hidden');
+      document.getElementById('commandHintBox').classList.remove('hidden');
+    }
+
+    function castSpell(spellId, mpCost) {
+      if (state.mp < mpCost) return;
+      closeSpellMenu();
+
+      if (spellId === 'gira' || spellId === 'ionazun') {
+        state.mp -= mpCost;
+        sfx.magic();
+        const dmg = spellId === 'gira' ? (45 + state.lv * 3) : (120 + state.lv * 6);
+        state.enemyHp = Math.max(0, state.enemyHp - dmg);
+        updateBattleUI();
+
+        const sprite = document.getElementById('monsterSprite');
+        sprite.classList.remove('anim-shake');
+        void sprite.offsetWidth;
+        sprite.classList.add('anim-shake');
+
+        const sName = spellId === 'gira' ? 'ドラゴンブレス' : '龍神ギガ斬り';
+        setBattleMessage(`✨ ${sName} を となえた！\n${state.enemy.name} に ${dmg} の ダメージ！`);
+
+        if (state.enemyHp <= 0) {
+          handleVictory();
+        } else {
+          setBattlePhase('enemy_turn');
+          setTimeout(() => {
+            if (state.battlePhase === 'enemy_turn' && state.screen === 'battle') enemyTurn();
+          }, 1250);
+        }
+        return;
+      }
+
+      selectBattleCommand(spellId);
+    }
+
+    function selectBattleCommand(cmd) {
+      if (state.battlePhase !== 'command') return;
+      sfx.beep();
+      closeSpellMenu();
+
+      if (cmd === 'run') {
+        if (state.activeBoss) {
+          setBattleMessage('龍神ボスからは にげられない！ 剣を かまえて たたかおう！');
+          return;
+        }
+        setBattleMessage('ゆうしゃは にげだした！');
+        setTimeout(() => finishBattleToMap(), 500);
+        return;
+      }
+
+      state.battleCmd = cmd;
+      const prob = createUniqueDivisionProblem(state.enemy.world, cmd);
+      state.divProblem = prob;
+      state.currentCycleIdx = 0;
+      state.cycleInputs = prob.cycles.map(cy => ({
+        q: '',
+        carry: '',
+        prod: new Array(cy.prodStr.length).fill(''),
+        rem: new Array(cy.remStr.length).fill(''),
+        completed: false
+      }));
+      state.focusedField = 'q';
+      state.focusedSubPos = 0;
+      state.questionStartTime = Date.now();
+
+      const badge = document.getElementById('mathBadge');
+      if (cmd === 'attack') {
+        badge.textContent = '⚔️ こうげき わり算';
+        badge.className = 'bg-amber-400 text-black font-bold px-[0.75cqw] py-[0.15cqw] rounded text-[1.15cqw]';
+      } else if (cmd === 'defend') {
+        badge.textContent = '🛡️ ぼうぎょ わり算';
+        badge.className = 'bg-emerald-400 text-black font-bold px-[0.75cqw] py-[0.15cqw] rounded text-[1.15cqw]';
+      } else {
+        badge.textContent = '✨ かいふく わり算';
+        badge.className = 'bg-cyan-400 text-black font-bold px-[0.75cqw] py-[0.15cqw] rounded text-[1.15cqw]';
+      }
+
+      const dispDividend = formatDividendDisplay(prob);
+      document.getElementById('originalFormulaText').textContent = `もとの式：${dispDividend} ÷ ${prob.divisor}`;
+
+      const btnMemo = document.getElementById('btnToggleMultMemo');
+      document.getElementById('multMemoPopup').classList.add('hidden');
+      if (prob.divisor >= 10) {
+        btnMemo.classList.remove('hidden');
+        let memoHtml = '';
+        for (let k = 1; k <= 9; k++) {
+          memoHtml += `<div><span class="text-cyan-300">${prob.divisor}×${k}</span> = <span class="text-amber-300 font-bold">${prob.divisor * k}</span></div>`;
+        }
+        document.getElementById('multMemoList').innerHTML = memoHtml;
+      } else {
+        btnMemo.classList.add('hidden');
+      }
+
+      clearTimeAttackTimer();
+      const timerEl = document.getElementById('timerDisplay');
+      const barWrap = document.getElementById('timeAttackBarWrap');
+      const barEl = document.getElementById('timeAttackBar');
+
+      if (state.enemy.isTimeAttack) {
+        const limitSec = 25;
+        barWrap.classList.remove('hidden');
+        barEl.style.width = '100%';
+        timerEl.textContent = `⏳ のこり ${limitSec}.0 びょう！`;
+        timerEl.className = 'text-[1.08cqw] font-bold text-rose-400';
+
+        state.timeAttackTimer = setInterval(() => {
+          const elapsed = (Date.now() - state.questionStartTime) / 1000;
+          const remain = Math.max(0, limitSec - elapsed);
+          timerEl.textContent = `⏳ のこり ${remain.toFixed(1)} びょう！`;
+          barEl.style.width = `${(remain / limitSec) * 100}%`;
+
+          if (remain <= 0) {
+            clearTimeAttackTimer();
+            sfx.error();
+            state.currentStreak = 0;
+            setBattleMessage('⏰ じかんぎれ！ オメガの じくうこうげきが くる！');
+            setBattlePhase('command');
+            setTimeout(() => enemyTurn(), 950);
+          }
+        }, 100);
+      } else {
+        timerEl.textContent = '⚡ かいしんチャンス中！';
+        timerEl.className = 'text-[1.08cqw] font-bold text-emerald-400';
+        const critLimitMs = prob.cycles.length >= 2 ? 15000 : 9000;
+        state.critChanceTimer = setTimeout(() => {
+          if (state.battlePhase === 'math' && !state.enemy.isTimeAttack) {
+            timerEl.textContent = 'じっくり 筆算しよう！';
+            timerEl.className = 'text-[1.08cqw] text-slate-300';
+          }
+        }, critLimitMs);
+      }
+
+      renderDivisionBoard();
+      setBattlePhase('math');
+      setBattleMessage('「たてる → かける → ひく」の じゅんばんに 数字を いれよう！');
+    }
+
+    function toggleMultMemo() {
+      sfx.beep();
+      document.getElementById('multMemoPopup').classList.toggle('hidden');
+    }
+
+    // わり算筆算ボードの描画（右に膨らむ「）」と横線がぴったり繋がり、2桁わる数は全角セル＆小さい位から順に入力）
+    function toFullWidthDigits(str) {
+      return String(str).replace(/[0-9]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0xFEE0));
+    }
+
+    function updateKeypadMode() {
+      const isCarry = (state.focusedField === 'carry');
+      document.getElementById('normalKeypadGrid').classList.toggle('hidden', isCarry);
+      document.getElementById('carryKeypadWrap').classList.toggle('hidden', !isCarry);
+    }
+
+    function renderDivisionBoard() {
+      const prob = state.divProblem;
+      if (!prob) return;
+      const isTwoDigitDivisor = prob.divisor >= 10;
+      const isCompact = (prob.numCols + (isTwoDigitDivisor ? prob.divisorStr.length : 1)) >= 5;
+      const cellCls = isCompact ? 'div-cell-sm' : 'div-cell';
+      const cellWNum = isCompact ? 2.65 : 3.15;
+      const cellHStr = `${cellWNum}cqw`;
+      const fontSzStr = isCompact ? '1.75cqw' : '2.1cqw';
+      const arcWNum = 0.78;
+      const curIdx = state.currentCycleIdx;
+      const totalCycles = prob.cycles.length;
+
+      updateKeypadMode();
+
+      // ステップガイド更新
+      const stepLabels = {
+        q: '① 商を「たてる」',
+        carry: '📝 くり上がりメモ',
+        prod: isTwoDigitDivisor ? '② 小さい位から「かける」' : '② わる数と「かける」',
+        rem: isTwoDigitDivisor ? '③ 小さい位から「ひく」' : '③ 上から「ひく」'
+      };
+      document.getElementById('mathInstruction').textContent =
+        `【${curIdx + 1}/${totalCycles}だんめ】${stepLabels[state.focusedField]}`;
+
+      const guideMap = {
+        q: '上の 黄色いマスに 商（こたえの数字）を たてよう！',
+        carry: 'くり上がりの 数字を 5×2パネルで えらぼう！（なくても OK）',
+        prod: isTwoDigitDivisor
+          ? 'わる数 × 商 の こたえを【右の 小さい位から】いれよう！'
+          : 'わる数 × 商 の こたえを 下のマスに いれよう！',
+        rem: isTwoDigitDivisor
+          ? 'ひき算の こたえ（のこり）を【右の 小さい位から】いれて「きめる！」をおそう！'
+          : 'ひき算の こたえ（のこり）を いれて「きめる！」を おそう！'
+      };
+      document.getElementById('divisionStepGuide').textContent = guideMap[state.focusedField];
+
+      const decColIndex = prob.decimalPlaces > 0 ? (prob.numCols - prob.decimalPlaces - 1) : -1;
+      const divisorAreaWNum = prob.divisorStr.length * cellWNum + arcWNum;
+      const leftPadW = `${divisorAreaWNum}cqw`;
+
+      let html = '<div class="inline-flex flex-col items-start select-none">';
+
+      // --- 1行目：商（こたえ）の行 ---
+      html += '<div class="flex items-center mb-[0.15cqw]">';
+      html += `<div class="${cellCls}" style="width:${leftPadW}"></div>`;
+      for (let c = 0; c < prob.numCols; c++) {
+        const cyIdx = prob.cycles.findIndex(cy => cy.colIdx === c);
+        const dotHtml = (c === decColIndex)
+          ? '<span class="absolute -right-[0.25cqw] bottom-[0.1cqw] text-amber-300 font-bold text-[1.8cqw]">.</span>'
+          : '';
+
+        if (prob.leadingZeros.includes(c)) {
+          html += `<div class="${cellCls} text-amber-300 font-bold">0${dotHtml}</div>`;
+        } else if (cyIdx >= 0 && cyIdx <= curIdx) {
+          const val = state.cycleInputs[cyIdx].q;
+          if (cyIdx < curIdx) {
+            html += `<div class="${cellCls} text-amber-300 font-bold">${val}${dotHtml}</div>`;
+          } else {
+            const isFoc = (state.focusedField === 'q');
+            html += `<div onclick="focusDivSlot('q', 0)" class="${cellCls} div-slot step-q ${isFoc ? 'focused' : ''} text-amber-300 font-bold">${val}${dotHtml}</div>`;
+          }
+        } else {
+          html += `<div class="${cellCls} border border-dashed border-slate-800 rounded opacity-40">${dotHtml}</div>`;
+        }
+      }
+      html += '</div>';
+
+      // --- 2行目：わる数（1桁・2桁以上共通で全角セル幅） ＋ 右に膨らむ曲線「）」と上の横線（隙間ゼロ接続） ＋ わられる数 ---
+      // --- 2行目：わる数（1桁・2桁以上共通でわられる数と同じ半角方眼マス） ＋ 右に膨らむ曲線「）」と上の横線（隙間ゼロ接続） ＋ わられる数 ---
+      html += '<div class="flex items-stretch">';
+      let divisorCellsHtml = '';
+      for (let dIdx = 0; dIdx < prob.divisorStr.length; dIdx++) {
+        divisorCellsHtml += `<div class="${cellCls} text-cyan-300 font-bold">${prob.divisorStr[dIdx]}</div>`;
+      }
+      html += `<div class="flex items-center justify-end" style="width:${leftPadW}; height:${cellHStr};">
+        ${divisorCellsHtml}
+        <svg viewBox="0 0 10 40" preserveAspectRatio="none" style="width:${arcWNum}cqw; height:${cellHStr}; display:block; flex-shrink:0; overflow:visible;">
+          <path d="M 0 1.5 Q 11 20 0 38.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>`;
+
+      // わられる数の上の横線と数字セル（SVGの右上端 M 0 1.5 と同じ高さ・位置で隙間なく接続）
+      html += '<div class="flex items-center relative pt-[0.12cqw]" style="margin-left:-1px;">';
+      html += `<div style="position:absolute; top:calc(3.75% - 1.5px); left:-${arcWNum}cqw; right:0; height:3px; background-color:#ffffff; pointer-events:none;"></div>`;
+      for (let c = 0; c < prob.numCols; c++) {
+        const ch = prob.fullDividendStr[c];
+        const isPaddedZero = (prob.padZeros > 0 && c >= prob.dividendStr.length);
+        const dotHtml = (c === decColIndex)
+          ? '<span class="absolute -right-[0.25cqw] bottom-[0.1cqw] text-white font-bold text-[1.8cqw]">.</span>'
+          : '';
+        html += `<div class="${cellCls} font-bold ${isPaddedZero ? 'text-cyan-300' : 'text-white'}">${ch}${dotHtml}</div>`;
+      }
+      html += '</div></div>';
+
+      // --- 3行目以降：各サイクルの（くり上がりメモ枠 ＋）「かける（積）」行 と「ひく（あまり＋おろした数字）」行 ---
+      for (let i = 0; i <= curIdx; i++) {
+        const cy = prob.cycles[i];
+        const inp = state.cycleInputs[i];
+        const isCurrent = (i === curIdx);
+        const nextCy = (!isCurrent && i + 1 < totalCycles) ? prob.cycles[i + 1] : null;
+        const prodLen = cy.prodStr.length;
+        const prodStartCol = cy.colIdx - prodLen + 1;
+
+        // わる数が2桁以上のとき、積のすぐ上に「くり上がりの小さなメモ枠」を配置
+        if (isTwoDigitDivisor && (isCurrent || inp.carry !== '')) {
+          const carryCol = Math.max(0, cy.colIdx - 1);
+          html += '<div class="flex items-center mt-[0.12cqw]">';
+          html += `<div style="width:${leftPadW}"></div>`;
+          for (let c = 0; c < prob.numCols; c++) {
+            if (c === carryCol) {
+              if (isCurrent) {
+                const isFoc = (state.focusedField === 'carry');
+                html += `<div class="${cellCls}" style="height:1.7cqw;"><div onclick="focusDivSlot('carry', 0)" title="くり上がりメモ" class="carry-slot ${isFoc ? 'focused' : ''}">${inp.carry || '繰'}</div></div>`;
+              } else {
+                html += `<div class="${cellCls} text-orange-400/80 font-bold" style="height:1.5cqw; font-size:1.05cqw;">${inp.carry}</div>`;
+              }
+            } else {
+              html += `<div class="${cellCls}" style="height:1.5cqw;"></div>`;
+            }
+          }
+          html += '</div>';
+        }
+
+        // (A) 積の行（わる数 × 商）
+        html += '<div class="flex items-center mt-[0.08cqw]">';
+        html += `<div style="width:${leftPadW}"></div>`;
+        for (let c = 0; c < prob.numCols; c++) {
+          const pIdx = c - prodStartCol;
+          const hasSubLine =
+            (pIdx >= 0 && pIdx < prodLen) ||
+            (nextCy && c >= prodStartCol && c <= nextCy.colIdx);
+          const lineCls = hasSubLine ? 'border-b-[2px] border-white pb-[0.16cqw]' : '';
+
+          if (pIdx >= 0 && pIdx < prodLen) {
+            if (!isCurrent) {
+              html += `<div class="${cellCls} text-orange-300 font-bold ${lineCls}">${cy.prodStr[pIdx]}</div>`;
+            } else {
+              const isFoc = (state.focusedField === 'prod' && state.focusedSubPos === pIdx);
+              html += `<div class="${lineCls}"><div onclick="focusDivSlot('prod', ${pIdx})" class="${cellCls} div-slot step-p ${isFoc ? 'focused' : ''} text-orange-300 font-bold">${inp.prod[pIdx]}</div></div>`;
+            }
+          } else {
+            html += `<div class="${cellCls} ${lineCls}"></div>`;
+          }
+        }
+        html += '</div>';
+
+        // (B) ひき算の答え（のこり）＋ 完了済みサイクルなら次の位をおろした数字
+        const remLen = cy.remStr.length;
+        const remStartCol = cy.colIdx - remLen + 1;
+        const isFinalRemainder = (i === totalCycles - 1 && inp.completed && cy.rem > 0);
+        const hideZeroBeforeBringDown = (!isCurrent && nextCy && cy.rem === 0);
+
+        html += `<div class="flex items-center ${isCurrent ? 'mt-[0.22cqw]' : 'mt-[0.1cqw]'}">`;
+        html += `<div style="width:${leftPadW}"></div>`;
+        for (let c = 0; c < prob.numCols; c++) {
+          const rIdx = c - remStartCol;
+          if (rIdx >= 0 && rIdx < remLen) {
+            if (!isCurrent) {
+              if (hideZeroBeforeBringDown) {
+                html += `<div class="${cellCls}"></div>`;
+              } else {
+                html += `<div class="${cellCls} text-emerald-300 font-bold">${cy.remStr[rIdx]}</div>`;
+              }
+            } else {
+              const isFoc = (state.focusedField === 'rem' && state.focusedSubPos === rIdx);
+              html += `<div onclick="focusDivSlot('rem', ${rIdx})" class="${cellCls} div-slot step-r ${isFoc ? 'focused' : ''} text-emerald-300 font-bold">${inp.rem[rIdx]}</div>`;
+            }
+          } else if (nextCy && c === nextCy.colIdx) {
+            html += `<div class="${cellCls} text-cyan-300 font-bold">${nextCy.broughtDigit}</div>`;
+          } else {
+            html += `<div class="${cellCls}"></div>`;
+          }
+        }
+        if (isFinalRemainder) {
+          html += `<span class="ml-[0.4cqw] text-[1.05cqw] text-amber-300 font-bold">← あまり ${cy.rem}</span>`;
+        }
+        html += '</div>';
+      }
+
+      html += '</div>';
+      document.getElementById('divisionBoardContainer').innerHTML = html;
+    }
+
+    function focusDivSlot(field, subPos) {
+      sfx.cursor();
+      state.focusedField = field;
+      state.focusedSubPos = subPos;
+      renderDivisionBoard();
+    }
+
+    function returnFromCarryFocus() {
+      sfx.cursor();
+      const cy = state.divProblem.cycles[state.currentCycleIdx];
+      const isTwoDigitDivisor = state.divProblem.divisor >= 10;
+      state.focusedField = 'prod';
+      state.focusedSubPos = isTwoDigitDivisor ? (cy.prodStr.length - 1) : 0;
+      renderDivisionBoard();
+    }
+
+    function inputDigit(num) {
+      if (state.battlePhase !== 'math') return;
+      sfx.cursor();
+      const idx = state.currentCycleIdx;
+      const inp = state.cycleInputs[idx];
+      const cy = state.divProblem.cycles[idx];
+      const isTwoDigitDivisor = state.divProblem.divisor >= 10;
+
+      if (state.focusedField === 'carry') {
+        if (num >= 1 && num <= 9) {
+          inp.carry = String(num);
+          state.focusedField = 'prod';
+          state.focusedSubPos = isTwoDigitDivisor ? (cy.prodStr.length - 1) : 0;
+        }
+      } else if (state.focusedField === 'q') {
+        inp.q = String(num);
+        state.focusedField = 'prod';
+        // わる数が2桁以上は小さい位（右端）から、1桁は従来通り左端から入力開始
+        state.focusedSubPos = isTwoDigitDivisor ? (cy.prodStr.length - 1) : 0;
+      } else if (state.focusedField === 'prod') {
+        inp.prod[state.focusedSubPos] = String(num);
+        if (isTwoDigitDivisor) {
+          // 小さい位（右）から大きい位（左）へ移動
+          if (state.focusedSubPos - 1 >= 0) {
+            state.focusedSubPos -= 1;
+          } else {
+            state.focusedField = 'rem';
+            state.focusedSubPos = cy.remStr.length - 1;
+          }
+        } else {
+          if (state.focusedSubPos + 1 < cy.prodStr.length) {
+            state.focusedSubPos += 1;
+          } else {
+            state.focusedField = 'rem';
+            state.focusedSubPos = 0;
+          }
+        }
+      } else if (state.focusedField === 'rem') {
+        inp.rem[state.focusedSubPos] = String(num);
+        if (isTwoDigitDivisor) {
+          // 小さい位（右）から大きい位（左）へ移動
+          if (state.focusedSubPos - 1 >= 0) {
+            state.focusedSubPos -= 1;
+          }
+        } else {
+          if (state.focusedSubPos + 1 < cy.remStr.length) {
+            state.focusedSubPos += 1;
+          }
+        }
+      }
+
+      renderDivisionBoard();
+    }
+
+    function clearDigit() {
+      if (state.battlePhase !== 'math') return;
+      sfx.cursor();
+      const idx = state.currentCycleIdx;
+      const inp = state.cycleInputs[idx];
+      const cy = state.divProblem.cycles[idx];
+      const isTwoDigitDivisor = state.divProblem.divisor >= 10;
+
+      if (state.focusedField === 'carry') {
+        inp.carry = '';
+      } else if (state.focusedField === 'rem') {
+        if (inp.rem[state.focusedSubPos] !== '') {
+          inp.rem[state.focusedSubPos] = '';
+        } else if (isTwoDigitDivisor) {
+          if (state.focusedSubPos + 1 < cy.remStr.length) {
+            state.focusedSubPos += 1;
+            inp.rem[state.focusedSubPos] = '';
+          } else {
+            state.focusedField = 'prod';
+            state.focusedSubPos = 0;
+          }
+        } else {
+          if (state.focusedSubPos > 0) {
+            state.focusedSubPos -= 1;
+            inp.rem[state.focusedSubPos] = '';
+          } else {
+            state.focusedField = 'prod';
+            state.focusedSubPos = cy.prodStr.length - 1;
+          }
+        }
+      } else if (state.focusedField === 'prod') {
+        if (inp.prod[state.focusedSubPos] !== '') {
+          inp.prod[state.focusedSubPos] = '';
+        } else if (isTwoDigitDivisor) {
+          if (state.focusedSubPos + 1 < cy.prodStr.length) {
+            state.focusedSubPos += 1;
+            inp.prod[state.focusedSubPos] = '';
+          } else {
+            state.focusedField = 'q';
+            state.focusedSubPos = 0;
+          }
+        } else {
+          if (state.focusedSubPos > 0) {
+            state.focusedSubPos -= 1;
+            inp.prod[state.focusedSubPos] = '';
+          } else {
+            state.focusedField = 'q';
+            state.focusedSubPos = 0;
+          }
+        }
+      } else if (state.focusedField === 'q') {
+        inp.q = '';
+      }
+
+      renderDivisionBoard();
+    }
+
+    // 1サイクル（「たてる・かける・ひく」）ごとの判定＆段階的エラーリセット＆途中連続攻撃！
+    function submitCycleStep() {
+      if (state.battlePhase !== 'math') return;
+      const idx = state.currentCycleIdx;
+      const inp = state.cycleInputs[idx];
+      const prob = state.divProblem;
+      const cy = prob.cycles[idx];
+      const isTwoDigitDivisor = prob.divisor >= 10;
+
+      if (inp.q === '' || inp.prod.some(d => d === '') || inp.rem.some(d => d === '')) {
+        sfx.bump();
+        setBattleMessage('「たてる」「かける」「ひく」の マスを ぜんぶ いれてから「きめる！」を おしてね！');
+        return;
+      }
+
+      const userQ = Number(inp.q);
+      const userProd = Number(inp.prod.join(''));
+      const userRem = Number(inp.rem.join(''));
+
+      // ① 商が違っている場合：そのサイクルの「商・くり上がりメモ・かける・ひく」をすべて削除して枠のみに戻す
+      if (userQ !== cy.q) {
+        sfx.bump();
+        inp.q = '';
+        inp.carry = '';
+        inp.prod = new Array(cy.prodStr.length).fill('');
+        inp.rem = new Array(cy.remStr.length).fill('');
+        if (userQ > cy.q) {
+          setBattleMessage(`💡 商「${userQ}」だと 大きすぎて ひけないよ！ 1つ 小さい 数字を たててみよう！`);
+        } else {
+          setBattleMessage(`💡 商「${userQ}」だと まだ われる（のこり が わる数 ${prob.divisor} 以上になる）よ！ もっと 大きい 数字を たてよう！`);
+        }
+        state.focusedField = 'q';
+        state.focusedSubPos = 0;
+        renderDivisionBoard();
+        return;
+      }
+
+      // ② 商は合っていて「かける」が違っている場合：「くり上がりメモ・かける・ひく」を削除して枠のみに戻す
+      if (userProd !== cy.prod) {
+        sfx.bump();
+        inp.carry = '';
+        inp.prod = new Array(cy.prodStr.length).fill('');
+        inp.rem = new Array(cy.remStr.length).fill('');
+        setBattleMessage(`💡 かけ算「${prob.divisor} × ${cy.q}」の こたえを もういちど たしかめてみよう！`);
+        state.focusedField = 'prod';
+        state.focusedSubPos = isTwoDigitDivisor ? (cy.prodStr.length - 1) : 0;
+        renderDivisionBoard();
+        return;
+      }
+
+      // ③ 商とかけるは合っていて「ひく」が違っている場合：「ひく」のみを削除して枠のみに戻す
+      if (userRem !== cy.rem) {
+        sfx.bump();
+        inp.rem = new Array(cy.remStr.length).fill('');
+        setBattleMessage(`💡 ひき算「${cy.target} − ${cy.prod}」の こたえを もういちど たしかめてみよう！`);
+        state.focusedField = 'rem';
+        state.focusedSubPos = isTwoDigitDivisor ? (cy.remStr.length - 1) : 0;
+        renderDivisionBoard();
+        return;
+      }
+
+      // ② 商は合っていて「かける」が違っている場合：「かける・ひく」を削除して枠のみに戻す
+      if (userProd !== cy.prod) {
+        sfx.bump();
+        inp.prod = new Array(cy.prodStr.length).fill('');
+        inp.rem = new Array(cy.remStr.length).fill('');
+        setBattleMessage(`💡 かけ算「${prob.divisor} × ${cy.q}」の こたえを もういちど たしかめてみよう！`);
+        state.focusedField = 'prod';
+        state.focusedSubPos = 0;
+        renderDivisionBoard();
+        return;
+      }
+
+      // ③ 商とかけるは合っていて「ひく」が違っている場合：「ひく」のみを削除して枠のみに戻す
+      if (userRem !== cy.rem) {
+        sfx.bump();
+        inp.rem = new Array(cy.remStr.length).fill('');
+        setBattleMessage(`💡 ひき算「${cy.target} − ${cy.prod}」の こたえを もういちど たしかめてみよう！`);
+        state.focusedField = 'rem';
+        state.focusedSubPos = 0;
+        renderDivisionBoard();
+        return;
+      }
+
+      // 1サイクル正解！
+      inp.completed = true;
+      const isLastCycle = (idx === prob.cycles.length - 1);
+
+      if (!isLastCycle) {
+        // ★ 途中サイクル完了 → 即座に連続攻撃ヒット＆次の位をおろす！
+        sfx.comboHit();
+        state.currentCycleIdx += 1;
+        state.focusedField = 'q';
+        state.focusedSubPos = 0;
+        renderDivisionBoard();
+
+        const nextCy = prob.cycles[state.currentCycleIdx];
+        if (state.battleCmd === 'attack') {
+          const stepDmg = Math.max(8, Math.floor((state.baseAtk + state.weaponAtk) * 0.55));
+          state.enemyHp = Math.max(1, state.enemyHp - stepDmg);
+          updateBattleUI();
+
+          const sprite = document.getElementById('monsterSprite');
+          sprite.classList.remove('anim-shake');
+          void sprite.offsetWidth;
+          sprite.classList.add('anim-shake');
+
+          setBattleMessage(`⚡ ${idx + 1}だんめ せいかい！ 龍神斬り ${stepDmg} ダメージ！\n次の 位「${nextCy.broughtDigit}」が おりてきた！ つづけて 商を たてよう！`);
+        } else {
+          setBattleMessage(`⚡ ${idx + 1}だんめ せいかい！ 次の 位「${nextCy.broughtDigit}」が おりてきた！`);
+        }
+        return;
+      }
+
+      // ★ 最終サイクルまで完全クリア！フィニッシュ処理！
+      clearTimeAttackTimer();
+      const elapsedSec = (Date.now() - state.questionStartTime) / 1000;
+      const isCrit = elapsedSec <= (prob.cycles.length >= 2 ? 15.0 : 9.0);
+
+      state.totalAttempts += 1;
+      state.totalCorrect += 1;
+      state.currentStreak += 1;
+      state.maxStreak = Math.max(state.maxStreak, state.currentStreak);
+      if (isCrit) state.critCount += 1;
+
+      const remNotice = (cy.rem > 0) ? `（あまり ${cy.rem}）` : '（わり切れた！）';
+
+      if (state.battleCmd === 'attack') {
+        const multBonus = prob.cycles.length >= 3 ? 1.55 : (prob.cycles.length === 2 ? 1.25 : 1.0);
+        const baseDmg = Math.floor((state.baseAtk + state.weaponAtk + randInt(2, 6)) * multBonus);
+        const dmg = isCrit ? Math.floor(baseDmg * 1.45) : baseDmg;
+        state.enemyHp = Math.max(0, state.enemyHp - dmg);
+        updateBattleUI();
+
+        const sprite = document.getElementById('monsterSprite');
+        sprite.classList.remove('anim-shake');
+        void sprite.offsetWidth;
+        sprite.classList.add('anim-shake');
+
+        if (prob.cycles.length >= 2) {
+          sfx.critical();
+          setBattleMessage(`💥 ${prob.cycles.length}れんげき 龍神フィニッシュ！！${remNotice}\n${state.enemy.name} に ${dmg} の 大ダメージ！`);
+        } else if (isCrit) {
+          sfx.critical();
+          setBattleMessage(`💥 かいしんの 龍神斬り！！${remNotice}\n${state.enemy.name} に ${dmg} の 大ダメージ！`);
+        } else {
+          sfx.attack();
+          setBattleMessage(`⚔️ せいかい！${remNotice} ゆうしゃの こうげき！\n${state.enemy.name} に ${dmg} の ダメージ！`);
+        }
+      } else if (state.battleCmd === 'defend') {
+        sfx.heal();
+        state.isDefending = true;
+        setBattleMessage(`🛡️ せいかい！ ゆうしゃは 龍のたてで みを まもっている！\nつぎの てきの こうげきダメージが 半分に なる！`);
+      } else {
+        sfx.heal();
+        const cost = state.battleCmd === 'behoimi' ? 6 : 3;
+        const healAmt = state.battleCmd === 'behoimi' ? 160 : 70;
+        state.mp = Math.max(0, state.mp - cost);
+        state.hp = Math.min(state.maxHp, state.hp + healAmt);
+        updateBattleUI();
+        setBattleMessage(`💚 せいかい！ じゅもんが せいこうし、HPが ${healAmt} かいふくした！`);
+      }
+
+      if (state.enemyHp <= 0) {
+        handleVictory();
+      } else {
+        setBattlePhase('enemy_turn');
+        setTimeout(() => {
+          if (state.battlePhase === 'enemy_turn' && state.screen === 'battle') {
+            enemyTurn();
+          }
+        }, 1300);
+      }
+    }
+
+    function enemyTurn() {
+      sfx.damage();
+      const rawAtk = state.enemy.atk + randInt(0, 3);
+      const reduced = Math.max(1, rawAtk - Math.floor((state.baseDef + state.shieldDef) * 0.48));
+      const dmg = state.isDefending ? Math.max(1, Math.floor(reduced / 2)) : reduced;
+      state.isDefending = false;
+
+      state.hp = Math.max(0, state.hp - dmg);
+      updateBattleUI();
+
+      const viewport = document.getElementById('gameViewport');
+      viewport.classList.remove('anim-screen-shake');
+      void viewport.offsetWidth;
+      viewport.classList.add('anim-screen-shake');
+
+      const stageBox = document.getElementById('monsterStageBox');
+      stageBox.classList.remove('flash-damage');
+      void stageBox.offsetWidth;
+      stageBox.classList.add('flash-damage');
+
+      if (state.hp <= 0) {
+        setBattleMessage(`💀 ${state.enemy.name} の こうげき！ ${dmg} の ダメージ！\nゆうしゃは ちからつきてしまった……`);
+        document.getElementById('resultBanner').textContent = 'ぜんめつ してしまった……（やどやへ もどります）';
+        document.getElementById('btnResultNext').textContent = '▶ やどやへ もどる（Enter）';
+        setBattlePhase('result');
+      } else {
+        setBattleMessage(`🐉 ${state.enemy.name} の こうげき！\nゆうしゃは ${dmg} の ダメージを うけた！ どうする？`);
+        setBattlePhase('command');
+      }
+    }
+
+    function handleVictory() {
+      const m = state.enemy;
+      const sprite = document.getElementById('monsterSprite');
+      sprite.classList.remove('anim-shake');
+      void sprite.offsetWidth;
+      sprite.classList.add('anim-enemy-defeat');
+
+      state.totalWins += 1;
+      state.defeatCounts[m.id] = (state.defeatCounts[m.id] || 0) + 1;
+      state.exp += m.exp;
+      state.gold += m.gold;
+      state.maxGold = Math.max(state.maxGold, state.gold);
+
+      let lvUpCount = 0;
+      while (state.exp >= state.nextExp) {
+        state.exp -= state.nextExp;
+        state.lv += 1;
+        state.nextExp = Math.floor(state.nextExp * 1.38);
+        state.maxHp += 10;
+        state.maxMp += 3;
+        state.baseAtk += 4;
+        state.baseDef += 2;
+        state.hp = state.maxHp;
+        state.mp = state.maxMp;
+        lvUpCount += 1;
+      }
+
+      if (lvUpCount > 0) {
+        sfx.levelUp();
+      } else {
+        sfx.victory();
+      }
+
+      if (state.activeBoss) {
+        state.activeBoss.defeated = true;
+        if (!state.defeatedBosses.includes(state.activeBoss.id)) {
+          state.defeatedBosses.push(state.activeBoss.id);
+        }
+      }
+
+      const isWorldClear = Boolean(m.isWorldBoss);
+      const clearedWorldNum = m.world;
+      if (isWorldClear) {
+        if (!state.clearedWorlds.includes(clearedWorldNum)) {
+          state.clearedWorlds.push(clearedWorldNum);
+        }
+        if (clearedWorldNum < 5) {
+          state.unlockedWorld = Math.max(state.unlockedWorld, clearedWorldNum + 1);
+        }
+      }
+
+      saveGame();
+      updateBattleUI();
+      updateHUD();
+
+      const evo = getHeroEvolution(state.lv);
+      const lvMsg = lvUpCount > 0
+        ? `\n🎉 レベルアップ！ Lv.${state.lv}「${evo.title}」に なった！`
+        : '';
+      setBattleMessage(`🏆 ${m.name} を たおした！\nけいけんち +${m.exp} / ${m.gold} G を かくとく！${lvMsg}`);
+
+      if (isWorldClear) {
+        document.getElementById('resultBanner').textContent = `👑 ${m.name} を うちたおした！`;
+        const btn = document.getElementById('btnResultNext');
+        btn.textContent = '✨ エンディングへ すすむ！（Enter）';
+        btn.onclick = () => {
+          btn.onclick = finishBattleToMap;
+          showWorldEnding(clearedWorldNum);
+        };
+      } else {
+        document.getElementById('resultBanner').textContent = `${m.name} を たおした！`;
+        const btn = document.getElementById('btnResultNext');
+        btn.textContent = '▶ マップへ もどる（Enter）';
+        btn.onclick = finishBattleToMap;
+      }
+
+      setBattlePhase('result');
+    }
+
+    let lastEndedWorld = 1;
+
+    function showWorldEnding(clearedWorldNum) {
+      sfx.endingFanfare();
+      lastEndedWorld = clearedWorldNum;
+      const wData = WORLDS[clearedWorldNum - 1];
+      const isFinal = clearedWorldNum === 5;
+
+      state.screen = 'ending';
+      state.pendingNextWorld = isFinal ? 5 : clearedWorldNum + 1;
+
+      document.getElementById('modeBattle').classList.add('hidden');
+      document.getElementById('modeMap').classList.add('hidden');
+      document.getElementById('modeEnding').classList.remove('hidden');
+      document.getElementById('certSaveFeedback').textContent = '';
+
+      document.getElementById('endingCrown').textContent = isFinal ? '🏆👑🏆' : '👑';
+      document.getElementById('endingSubTitle').textContent = isFinal
+        ? 'CONGRATULATIONS! ALL 5 DRAGON ISLANDS CLEARED!'
+        : `WORLD ${clearedWorldNum} CLEAR!`;
+      document.getElementById('endingMainTitle').textContent = wData.endingTitle;
+      document.getElementById('endingStoryText').textContent = wData.endingStory;
+
+      document.getElementById('endLv').textContent = state.lv;
+      document.getElementById('endCorrect').textContent = state.totalCorrect;
+      document.getElementById('endStreak').textContent = state.maxStreak;
+      document.getElementById('endCrit').textContent = state.critCount;
+
+      const btn = document.getElementById('btnEndingProceed');
+      if (isFinal) {
+        btn.textContent = '🌟 せかいを じゆうに ぼうけんする（Enter）';
+      } else {
+        const nextW = WORLDS[clearedWorldNum];
+        btn.textContent = `▶ ${nextW.badge}「${nextW.name}」へ たびだつ！（Enter）`;
+      }
+    }
+
+    // Canvas APIで高画質PNG表彰状を生成し自動ダウンロード保存
+    function downloadCertificateImage() {
+      sfx.chest();
+      const isFinal = lastEndedWorld === 5 || state.clearedWorlds.includes(5);
+      const wData = WORLDS[(lastEndedWorld || state.currentWorld) - 1];
+      const evo = getHeroEvolution(state.lv);
+      const attempts = Math.max(state.totalAttempts, state.totalCorrect);
+      const accuracy = attempts > 0 ? Math.round((state.totalCorrect / attempts) * 100) : 100;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1130;
+      const c = canvas.getContext('2d');
+
+      const bgGrad = c.createLinearGradient(0, 0, 1600, 1130);
+      bgGrad.addColorStop(0, '#fffdf5');
+      bgGrad.addColorStop(0.5, '#fef9e7');
+      bgGrad.addColorStop(1, '#fcf3cf');
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, 1600, 1130);
+
+      c.strokeStyle = '#b45309';
+      c.lineWidth = 14;
+      c.strokeRect(36, 36, 1528, 1058);
+
+      c.strokeStyle = '#f59e0b';
+      c.lineWidth = 5;
+      c.strokeRect(58, 58, 1484, 1014);
+
+      c.strokeStyle = '#d97706';
+      c.lineWidth = 2;
+      c.setLineDash([12, 8]);
+      c.strokeRect(72, 72, 1456, 986);
+      c.setLineDash([]);
+
+      const corners = [[95, 95], [1505, 95], [95, 1035], [1505, 1035]];
+      corners.forEach(([cx, cy]) => {
+        c.fillStyle = '#f59e0b';
+        c.beginPath();
+        c.arc(cx, cy, 24, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#fffbeb';
+        c.beginPath();
+        c.arc(cx, cy, 11, 0, Math.PI * 2);
+        c.fill();
+      });
+
+      c.textAlign = 'center';
+      c.fillStyle = '#92400e';
+      c.font = 'bold 34px "DotGothic16", sans-serif';
+      c.fillText('⚔️ 筆算ブレイド ４年 ～龍神のわり算～ ⚔️', 800, 145);
+
+      c.fillStyle = '#b91c1c';
+      c.font = 'bold 76px "DotGothic16", sans-serif';
+      c.fillText('ひょうしょうじょう', 800, 232);
+
+      c.fillStyle = '#1e293b';
+      c.font = 'bold 40px "DotGothic16", sans-serif';
+      c.fillText(`ゆうしゃ どの（しょうごう：${evo.title}）`, 800, 310);
+
+      c.fillStyle = '#0369a1';
+      c.font = 'bold 36px "DotGothic16", sans-serif';
+      const achieveText = isFinal
+        ? '🏆 5つの 龍島 ぜんぶ クリア・龍神の聖剣 完成！ 🏆'
+        : `👑 ${wData.badge}「${wData.name}」クリア！ 👑`;
+      c.fillText(achieveText, 800, 372);
+
+      c.fillStyle = '#334155';
+      c.font = '28px "DotGothic16", sans-serif';
+      const bodyLines = isFinal
+        ? [
+            'あなたは 小学4年生のわり算の ひっ算の 力を きわめ、',
+            'すべての 龍島に へいわを とりもどしました。',
+            'その ゆうきと がんばりを たたえ、ここに ひょうしょうします！'
+          ]
+        : [
+            `あなたは ${wData.badge} の 守護龍を うちたおし、`,
+            'すばらしい わり算の ひっ算の 力を しめしました。',
+            'その かつやくを たたえ、ここに ひょうしょうします！'
+          ];
+      bodyLines.forEach((line, idx) => {
+        c.fillText(line, 800, 445 + idx * 44);
+      });
+
+      const hx = 220, hy = 610, ps = 12;
+      c.fillStyle = '#fef3c7';
+      c.beginPath();
+      c.arc(hx + 16 * ps / 2, hy + 16 * ps / 2 + 10, 135, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#f59e0b';
+      c.lineWidth = 6;
+      c.stroke();
+
+      const drawPx = (gx, gy, gw, gh, col) => {
+        c.fillStyle = col;
+        c.fillRect(hx + gx * ps, hy + gy * ps, gw * ps, gh * ps);
+      };
+      drawPx(3, 7, 10, 7, evo.tier >= 2 ? '#7e22ce' : (evo.tier >= 1 ? '#dc2626' : '#0284c7'));
+      drawPx(4, 7, 8, 6, evo.tier >= 2 ? '#facc15' : (evo.tier >= 1 ? '#e2e8f0' : '#2563eb'));
+      drawPx(4, 2, 8, 5, '#fde68a');
+      drawPx(4, 1, 8, 2, '#78350f');
+      drawPx(4, 2, 8, 1, '#facc15');
+      drawPx(6, 4, 1, 2, '#000000');
+      drawPx(9, 4, 1, 2, '#000000');
+      drawPx(13, 2, 2, 8, '#38bdf8');
+      drawPx(12, 9, 4, 1, '#facc15');
+      drawPx(13, 10, 2, 2, '#78350f');
+
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#d97706';
+      c.lineWidth = 4;
+      c.fillRect(490, 595, 950, 260);
+      c.strokeRect(490, 595, 950, 260);
+
+      c.textAlign = 'left';
+      c.fillStyle = '#92400e';
+      c.font = 'bold 28px "DotGothic16", sans-serif';
+      c.fillText('📊 ぼうけんと がくしゅうの きろく', 530, 645);
+
+      c.fillStyle = '#1e293b';
+      c.font = 'bold 30px "DotGothic16", sans-serif';
+      c.fillText(`・ゆうしゃレベル ： Lv.${state.lv}`, 530, 700);
+      c.fillText(`・といた ひっ算の 数 ： ${state.totalCorrect} もん（せいかいりつ ${accuracy}%）`, 530, 750);
+      c.fillText(`・さいだい れんぞくせいかい ： ${state.maxStreak} れんぞく`, 530, 800);
+
+      c.fillText(`・かいしんの いちげき ： ${state.critCount} かい`, 1030, 700);
+      c.fillText(`・クリアした 龍島 ： ${state.clearedWorlds.length} / 5 龍島`, 1030, 750);
+      c.fillText(`・たおした モンスター ： ${state.totalWins} たい`, 1030, 800);
+
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}年 ${now.getMonth() + 1}月 ${now.getDate()}日`;
+      c.textAlign = 'left';
+      c.fillStyle = '#334155';
+      c.font = 'bold 30px "DotGothic16", sans-serif';
+      c.fillText(`にんていび： ${dateStr}`, 160, 965);
+
+      c.textAlign = 'right';
+      c.fillStyle = '#92400e';
+      c.font = 'bold 32px "DotGothic16", sans-serif';
+      c.fillText('筆算ブレイド おうりつ 龍神ギルド', 1320, 965);
+
+      c.save();
+      c.translate(1395, 945);
+      c.rotate(-0.12);
+      c.strokeStyle = '#dc2626';
+      c.lineWidth = 5;
+      c.strokeRect(-48, -48, 96, 96);
+      c.fillStyle = '#dc2626';
+      c.textAlign = 'center';
+      c.font = 'bold 24px "DotGothic16", sans-serif';
+      c.fillText('龍神ゆうしゃ', 0, -8);
+      c.fillText('にんてい', 0, 26);
+      c.restore();
+
+      const link = document.createElement('a');
+      const fileTag = isFinal ? 'grand_finale' : `world${lastEndedWorld}_clear`;
+      link.download = `hissan_blade_warizan_${fileTag}_Lv${state.lv}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      document.getElementById('certSaveFeedback').textContent =
+        '✅ ひょうしょうじょう の がぞうを ダウンロードほぞん したよ！（Chromebookの「ファイル」→「ダウンロード」に はいっています）';
+    }
+
+    function proceedAfterEnding() {
+      sfx.beep();
+      document.getElementById('modeEnding').classList.add('hidden');
+      document.getElementById('modeMap').classList.remove('hidden');
+      state.screen = 'map';
+
+      const targetW = state.pendingNextWorld || state.currentWorld;
+      if (state.clearedWorlds.includes(5)) {
+        enterWorld(5, '🏆 5つの 龍島 ぜんぶ クリア おめでとう！ 画面右上の「🌍 せかい」ボタンから どの 龍島へも じゆうに いどう できるよ！');
+      } else {
+        enterWorld(targetW);
+      }
+    }
+
+    function finishBattleToMap() {
+      clearTimeAttackTimer();
+      sfx.beep();
+      if (state.hp <= 0) {
+        state.currentMap = 'world';
+        state.px = 23;
+        state.py = 23;
+        state.renderX = 23;
+        state.renderY = 23;
+        state.hp = state.maxHp;
+        state.mp = state.maxMp;
+        setMapMessage('やどやで いのちを ふきかえした！\nさあ 町の 龍神かじ屋で そうびを そろえて、もういちど いどもう！');
+      }
+      state.screen = 'map';
+      document.getElementById('modeBattle').classList.add('hidden');
+      document.getElementById('modeMap').classList.remove('hidden');
+      updateHUD();
+      updateAreaBanner();
+    }
+
+    // =========================================================
+    // 14. HUD更新・図鑑＆実績メダルモーダル
+    // =========================================================
+    function updateHpGauge(barEl, hp, maxHp) {
+      if (!barEl) return;
+      const pct = Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100));
+      barEl.style.width = pct + '%';
+      barEl.classList.remove('bg-emerald-400', 'bg-amber-400', 'bg-rose-500');
+      if (pct <= 25) barEl.classList.add('bg-rose-500');
+      else if (pct <= 50) barEl.classList.add('bg-amber-400');
+      else barEl.classList.add('bg-emerald-400');
+    }
+
+    function applyWindowDangerStyle(el, hp, maxHp) {
+      el.classList.remove('danger', 'caution');
+      const ratio = hp / maxHp;
+      if (ratio <= 0.25) el.classList.add('danger');
+      else if (ratio <= 0.5) el.classList.add('caution');
+    }
+
+    function updateHUD() {
+      const evo = getHeroEvolution(state.lv);
+      document.getElementById('hudTitle').textContent = evo.title;
+      document.getElementById('hudLv').textContent = state.lv;
+      document.getElementById('hudNextExp').textContent = Math.max(0, state.nextExp - state.exp);
+      document.getElementById('hudHp').textContent = state.hp;
+      document.getElementById('hudMaxHp').textContent = state.maxHp;
+      updateHpGauge(document.getElementById('hudHpBar'), state.hp, state.maxHp);
+      document.getElementById('hudMp').textContent = state.mp;
+      document.getElementById('hudMaxMp').textContent = state.maxMp;
+      document.getElementById('hudGold').textContent = state.gold;
+      document.getElementById('hudWeapon').textContent = state.weaponName;
+      document.getElementById('hudShield').textContent = state.shieldName;
+
+      document.getElementById('hudClearedCount').textContent = state.clearedWorlds.length;
+      const discoveredCount = Object.keys(state.defeatCounts).filter(k => state.defeatCounts[k] > 0).length;
+      document.getElementById('hudZukan').textContent = discoveredCount;
+      applyWindowDangerStyle(document.getElementById('mapStatusWin'), state.hp, state.maxHp);
+    }
+
+    function updateBattleUI() {
+      document.getElementById('btlLv').textContent = state.lv;
+      document.getElementById('btlHp').textContent = state.hp;
+      document.getElementById('btlMaxHp').textContent = state.maxHp;
+      updateHpGauge(document.getElementById('btlHpBar'), state.hp, state.maxHp);
+      document.getElementById('btlMp').textContent = state.mp;
+      document.getElementById('btlMaxMp').textContent = state.maxMp;
+      document.getElementById('btlStreak').textContent = state.currentStreak;
+      applyWindowDangerStyle(document.getElementById('battleStatusWin'), state.hp, state.maxHp);
+
+      const pct = Math.max(0, Math.min(100, (state.enemyHp / state.enemyMaxHp) * 100));
+      document.getElementById('enemyHpBar').style.width = pct + '%';
+      document.getElementById('enemyHpText').textContent = `${state.enemyHp}/${state.enemyMaxHp}`;
+    }
+
+    function openCollectionModal(tab = 'zukan') {
+      sfx.beep();
+      switchCollectionTab(tab);
+      document.getElementById('modalCollection').classList.remove('hidden');
+    }
+
+    function closeCollectionModal() {
+      sfx.beep();
+      document.getElementById('modalCollection').classList.add('hidden');
+    }
+
+    function switchCollectionTab(tab) {
+      const isZukan = tab === 'zukan';
+      document.getElementById('zukanContent').classList.toggle('hidden', !isZukan);
+      document.getElementById('medalContent').classList.toggle('hidden', isZukan);
+
+      document.getElementById('tabZukanBtn').className = isZukan
+        ? 'px-[1.2cqw] py-[0.4cqw] rounded font-bold text-[1.25cqw] bg-amber-400 text-black retro-btn'
+        : 'px-[1.2cqw] py-[0.4cqw] rounded font-bold text-[1.25cqw] bg-slate-800 text-white border border-slate-500 retro-btn';
+
+      document.getElementById('tabMedalBtn').className = !isZukan
+        ? 'px-[1.2cqw] py-[0.4cqw] rounded font-bold text-[1.25cqw] bg-amber-400 text-black retro-btn'
+        : 'px-[1.2cqw] py-[0.4cqw] rounded font-bold text-[1.25cqw] bg-slate-800 text-white border border-slate-500 retro-btn';
+
+      if (isZukan) {
+        const grid = document.getElementById('zukanGrid');
+        grid.innerHTML = MONSTERS.map(m => {
+          const count = state.defeatCounts[m.id] || 0;
+          const found = count > 0;
+          return `
+            <div class="border-2 ${found ? 'border-amber-300 bg-slate-900' : 'border-slate-700 bg-slate-950'} rounded-lg p-[0.6cqw] flex flex-col items-center text-center">
+              <div class="text-[0.82cqw] text-cyan-300">${m.world}ばんめの せかい</div>
+              <div class="h-[5.2cqw] flex items-center justify-center ${found ? '' : 'brightness-0 invert opacity-20'}">
+                ${m.svg}
+              </div>
+              <div class="font-bold text-[1.08cqw] mt-[0.2cqw] ${found ? 'text-white' : 'text-slate-500'}">
+                ${found ? m.name : '？？？？？'}
+              </div>
+              <div class="text-[0.88cqw] text-slate-400">
+                ${found ? `HP:${m.hp} / たおした数:${count}` : 'まだ みていない'}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        document.getElementById('statTotalCorrect').textContent = state.totalCorrect;
+        document.getElementById('statMaxStreak').textContent = state.maxStreak;
+        document.getElementById('statCritCount').textContent = state.critCount;
+
+        const mGrid = document.getElementById('medalGrid');
+        mGrid.innerHTML = MEDALS.map(md => {
+          const unlocked = md.check(state);
+          return `
+            <div class="border-2 ${unlocked ? 'border-amber-300 bg-slate-900' : 'border-slate-700 bg-slate-950 opacity-55'} rounded-xl p-[0.9cqw] flex items-center gap-[0.9cqw]">
+              <div class="text-[2.4cqw]">${unlocked ? md.icon : '🔒'}</div>
+              <div>
+                <div class="font-bold text-[1.2cqw] ${unlocked ? 'text-amber-300' : 'text-slate-400'}">${md.name}</div>
+                <div class="text-[1cqw] text-slate-300">${md.desc}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================
+    // 15. キーボード操作制御
+    // =========================================================
+    document.addEventListener('keydown', (e) => {
+      keysDown[e.key] = true;
+
+      if (!document.getElementById('modalSpellInput').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeSpellInputModal();
+        else if (e.key === 'Enter') submitResurrectionSpell();
+        return;
+      }
+      if (!document.getElementById('modalSpellShow').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeSpellShowModal();
+        return;
+      }
+      if (!document.getElementById('modalCollection').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeCollectionModal();
+        return;
+      }
+      if (!document.getElementById('modalShop').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeShop();
+        return;
+      }
+      if (!document.getElementById('modalWorldSelect').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeWorldSelectModal();
+        return;
+      }
+
+      if (state.screen === 'ending') {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          proceedAfterEnding();
+        }
+        return;
+      }
+
+      if (state.screen === 'battle') {
+        if (state.battlePhase === 'command') {
+          if (e.key === '1') selectBattleCommand('attack');
+          if (e.key === '2') openSpellMenu();
+          if (e.key === '3') selectBattleCommand('defend');
+          if (e.key === '4') selectBattleCommand('run');
+        } else if (state.battlePhase === 'math') {
+          if (e.key >= '0' && e.key <= '9') {
+            e.preventDefault();
+            inputDigit(Number(e.key));
+          } else if (e.key === 'Backspace' || e.key === 'Delete') {
+            e.preventDefault();
+            clearDigit();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            submitCycleStep();
+          }
+        } else if (state.battlePhase === 'result') {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            document.getElementById('btnResultNext').click();
+          }
+        }
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      keysDown[e.key] = false;
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target && e.target.id === 'spellInputField') return;
+      e.preventDefault();
+    });
+
+    let lastTouchEndTime = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEndTime <= 300) {
+        if (!e.target || e.target.id !== 'spellInputField') {
+          e.preventDefault();
+        }
+      }
+      lastTouchEndTime = now;
+    }, { passive: false });
+
+    // =========================================================
+    // 16. 初期化起動
+    // =========================================================
+    window.onload = function () {
+      buildMapsForWorld(1);
+      refreshTitleScreen();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
