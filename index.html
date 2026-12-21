@@ -171,20 +171,18 @@
       cursor: pointer;
       transition: all 0.1s;
     }
-    .div-slot.focused {
-      border-color: #facc15;
-      background-color: #1e293b;
-      box-shadow: 0 0 11px rgba(250, 204, 21, 0.85);
-      transform: scale(1.04);
-    }
-    .div-slot.step-q {
-      border-color: #38bdf8;
-    }
-    .div-slot.step-p {
-      border-color: #fb923c;
-    }
+    .div-slot.step-q,
+    .div-slot.step-p,
     .div-slot.step-r {
-      border-color: #34d399;
+      border-color: #475569;
+    }
+    .div-slot.focused {
+      border-color: #facc15 !important;
+      background-color: #1e293b;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.9), inset 0 0 4px rgba(250, 204, 21, 0.35);
+      transform: scale(1.04);
+      position: relative;
+      z-index: 20;
     }
 
     /* くり上がりメモ用の小さな枠 */
@@ -196,10 +194,10 @@
       justify-content: center;
       font-size: 1.1cqw;
       line-height: 1;
-      border: 1.5px dashed #fb923c;
+      border: 1.5px dashed #64748b;
       border-radius: 4px;
-      background-color: rgba(251, 146, 60, 0.14);
-      color: #fdba74;
+      background-color: rgba(100, 116, 139, 0.12);
+      color: #cbd5e1;
       cursor: pointer;
       transition: all 0.1s;
     }
@@ -209,6 +207,8 @@
       color: #fde047;
       box-shadow: 0 0 8px rgba(250, 204, 21, 0.85);
       transform: scale(1.1);
+      position: relative;
+      z-index: 20;
     }
 
     .retro-btn {
@@ -319,6 +319,13 @@
               <span>たて</span>
               <span id="hudShield">ぬののふく</span>
             </div>
+            <div class="pt-[0.25cqw] border-t border-slate-700 flex items-center justify-between gap-[0.4cqw]">
+              <button id="btnMapPotion" type="button" onclick="usePotionOnMap()"
+                class="w-full bg-lime-950/90 hover:bg-lime-900 border border-lime-400 text-lime-200 rounded-full px-[0.7cqw] py-[0.22cqw] text-[0.96cqw] font-bold flex items-center justify-between retro-btn">
+                <span>🌿 やくそうセット</span>
+                <span class="bg-lime-400 text-black px-[0.45cqw] rounded-full text-[0.88cqw]"><span id="hudPotionCount">0</span>こ</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -326,6 +333,7 @@
         <div class="dq-window px-[1.2cqw] py-[0.55cqw] text-center flex-1 max-w-[42cqw] pointer-events-auto">
           <div id="worldBadge" class="text-[0.9cqw] text-cyan-300 tracking-wider">【1ばんめの せかい】風龍の 緑島</div>
           <div id="areaName" class="text-[1.3cqw] font-bold text-amber-300">龍爪の群島・風龍の聖域</div>
+          <div id="orbStatusBadge" class="inline-flex items-center justify-center gap-[0.45cqw] bg-slate-900/90 border border-amber-400/70 rounded-full px-[0.9cqw] py-[0.15cqw] my-[0.2cqw] text-[0.92cqw] font-bold text-amber-200"></div>
           <div id="areaMathDesc" class="text-[0.9cqw] text-slate-200">しゅつだい：(2けた)÷(1けた) わり切れる計算・あまりのある計算</div>
         </div>
 
@@ -339,7 +347,7 @@
               🌍 せかい (<span id="hudClearedCount">0</span>/5)
             </button>
             <button onclick="openCollectionModal('zukan')" class="dq-window px-[0.65cqw] py-[0.4cqw] text-[0.96cqw] hover:bg-slate-800 retro-btn">
-              📖 ずかん (<span id="hudZukan">0</span>/18)
+              📖 ずかん (<span id="hudZukan">0</span>/<span id="hudZukanTotal">45</span>)
             </button>
             <button id="btnSound" onclick="toggleSound()" class="dq-window px-[0.6cqw] py-[0.4cqw] text-[0.96cqw] hover:bg-slate-800 retro-btn">
               🔊
@@ -450,9 +458,19 @@
                 <div class="text-[1.08cqw] text-slate-300 mt-[0.3cqw]">やさしい わり算で ダメージを へらす！</div>
               </button>
 
-              <button onclick="selectBattleCommand('run')" class="border-2 border-white hover:border-slate-400 hover:bg-slate-800 rounded-xl p-[1.2cqw] text-left retro-btn">
-                <div class="text-[1.55cqw] font-bold text-slate-300">4. にげる</div>
-                <div class="text-[1.08cqw] text-slate-400 mt-[0.3cqw]">マップへ もどる（ボスせんは できない）</div>
+              <button onclick="openItemMenu()" class="border-2 border-white hover:border-lime-300 hover:bg-slate-800 rounded-xl p-[1.2cqw] text-left retro-btn">
+                <div class="text-[1.55cqw] font-bold text-lime-300 flex items-center justify-between">
+                  <span>4. アイテム</span>
+                  <span class="text-[1.05cqw] text-amber-300">もっている数: <span id="btlPotionCount">0</span></span>
+                </div>
+                <div class="text-[1.08cqw] text-slate-300 mt-[0.3cqw]">やくそうセットを つかって HP・MP ぜんかいふく</div>
+              </button>
+
+              <div></div>
+
+              <button onclick="selectBattleCommand('run')" class="border-2 border-white hover:border-slate-400 hover:bg-slate-800 rounded-xl p-[1.0cqw] text-left retro-btn">
+                <div class="text-[1.45cqw] font-bold text-slate-300">5. にげる</div>
+                <div class="text-[1.02cqw] text-slate-400 mt-[0.2cqw]">マップへ もどる（ボスせんは できない）</div>
               </button>
             </div>
           </div>
@@ -464,6 +482,15 @@
               <button onclick="closeSpellMenu()" class="text-[1.05cqw] text-slate-400 hover:text-white px-[0.6cqw]">✕ もどる</button>
             </div>
             <div id="spellButtonsGrid" class="grid grid-cols-2 gap-[0.7cqw]"></div>
+          </div>
+
+          <!-- アイテムサブメニュー -->
+          <div id="itemSubMenu" class="hidden bg-slate-900 border-2 border-lime-400 rounded-xl p-[1cqw]">
+            <div class="flex justify-between items-center mb-[0.6cqw]">
+              <span class="text-[1.25cqw] font-bold text-lime-300">🎒 どの アイテムを つかう？</span>
+              <button onclick="closeItemMenu()" class="text-[1.05cqw] text-slate-400 hover:text-white px-[0.6cqw]">✕ もどる</button>
+            </div>
+            <div id="itemButtonsGrid" class="grid grid-cols-1 gap-[0.7cqw]"></div>
           </div>
 
           <div id="commandHintBox" class="bg-slate-900/90 border border-slate-700 rounded-lg p-[1cqw] text-[1.1cqw] text-amber-200">
@@ -758,619 +785,769 @@
 
   <script>
     // =========================================================
-    // 1. 8bit Chiptune サウンドエンジン (Web Audio API)
+    // 1. サウンドエフェクト（Web Audio API）
     // =========================================================
-    let soundEnabled = true;
     let audioCtx = null;
+    let soundEnabled = true;
 
-    function initAudio() {
+    function getAudioCtx() {
       if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
       }
+      return audioCtx;
     }
 
-    function playTone(freq, type, duration, delay = 0, vol = 0.1) {
+    function playTone(freq, duration = 0.08, type = 'square', vol = 0.06, delay = 0) {
       if (!soundEnabled) return;
       try {
-        initAudio();
-        const t = audioCtx.currentTime + delay;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const ctxA = getAudioCtx();
+        if (!ctxA) return;
+        const t = ctxA.currentTime + delay;
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, t);
         gain.gain.setValueAtTime(vol, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctxA.destination);
         osc.start(t);
         osc.stop(t + duration);
       } catch (e) {}
     }
 
     const sfx = {
-      step: () => playTone(165, 'triangle', 0.035, 0, 0.045),
-      bump: () => playTone(95, 'square', 0.07, 0, 0.08),
-      beep: () => playTone(880, 'square', 0.07, 0, 0.08),
-      cursor: () => playTone(660, 'square', 0.05, 0, 0.06),
-      comboHit: () => {
-        playTone(587.33, 'square', 0.07, 0, 0.14);
-        playTone(880, 'square', 0.11, 0.05, 0.14);
-      },
-      error: () => {
-        playTone(150, 'sawtooth', 0.14, 0, 0.14);
-        playTone(110, 'sawtooth', 0.2, 0.12, 0.14);
-      },
-      stairs: () => {
-        [440, 392, 349.23, 329.63].forEach((n, i) => playTone(n, 'triangle', 0.09, i * 0.07, 0.11));
-      },
-      buy: () => {
-        [659.25, 880, 1174.66].forEach((n, i) => playTone(n, 'square', 0.1, i * 0.07, 0.12));
-      },
-      chest: () => {
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'square', 0.14, i * 0.09, 0.12));
-      },
-      inn: () => {
-        const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
-        const times = [0, 0.13, 0.26, 0.39, 0.52, 0.68];
-        notes.forEach((n, i) => playTone(n, 'triangle', 0.22, times[i], 0.14));
-      },
-      encounter: () => {
-        for (let i = 0; i < 6; i++) {
-          playTone(300 + i * 95, 'sawtooth', 0.075, i * 0.055, 0.14);
-        }
-      },
-      attack: () => {
-        playTone(320, 'sawtooth', 0.08, 0, 0.15);
-        playTone(140, 'square', 0.14, 0.05, 0.15);
-      },
-      critical: () => {
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'square', 0.09, i * 0.06, 0.16));
-      },
-      magic: () => {
-        [440, 587.33, 783.99, 987.77, 1174.66].forEach((n, i) => playTone(n, 'sawtooth', 0.1, i * 0.05, 0.13));
-      },
-      damage: () => {
-        playTone(170, 'sawtooth', 0.12, 0, 0.17);
-        playTone(105, 'sawtooth', 0.2, 0.1, 0.17);
-      },
-      heal: () => {
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'triangle', 0.14, i * 0.1, 0.14));
-      },
-      victory: () => {
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'square', 0.16, i * 0.11, 0.13));
-      },
-      levelUp: () => {
-        const notes = [523.25, 523.25, 523.25, 523.25, 415.3, 466.16, 523.25, 466.16, 523.25];
-        const times = [0, 0.11, 0.22, 0.33, 0.48, 0.63, 0.78, 0.93, 1.08];
-        notes.forEach((n, i) => playTone(n, 'square', 0.13, times[i], 0.14));
-      },
-      endingFanfare: () => {
-        const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
-        const times = [0, 0.16, 0.32, 0.5, 0.75, 0.92, 1.15];
-        notes.forEach((n, i) => playTone(n, 'triangle', 0.35, times[i], 0.16));
-      }
+      beep: () => playTone(660, 0.06, 'square', 0.04),
+      cursor: () => playTone(880, 0.04, 'square', 0.03),
+      step: () => playTone(160, 0.03, 'triangle', 0.02),
+      bump: () => playTone(110, 0.08, 'sawtooth', 0.04),
+      error: () => { playTone(200, 0.12, 'sawtooth', 0.05, 0); playTone(150, 0.18, 'sawtooth', 0.05, 0.1); },
+      buy: () => { playTone(784, 0.07, 'square', 0.04, 0); playTone(1047, 0.12, 'square', 0.04, 0.07); },
+      chest: () => { [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.09, 'square', 0.05, i * 0.06)); },
+      inn: () => { [523, 587, 659, 784, 1047].forEach((f, i) => playTone(f, 0.14, 'triangle', 0.06, i * 0.09)); },
+      stairs: () => { [440, 392, 349, 294].forEach((f, i) => playTone(f, 0.07, 'square', 0.04, i * 0.06)); },
+      encounter: () => { [220, 440, 220, 523].forEach((f, i) => playTone(f, 0.07, 'sawtooth', 0.05, i * 0.06)); },
+      attack: () => { playTone(320, 0.06, 'sawtooth', 0.06, 0); playTone(160, 0.1, 'square', 0.05, 0.04); },
+      comboHit: () => { playTone(523, 0.06, 'square', 0.05, 0); playTone(784, 0.1, 'square', 0.05, 0.05); },
+      critical: () => { [587, 784, 1047, 1319].forEach((f, i) => playTone(f, 0.08, 'sawtooth', 0.05, i * 0.04)); },
+      magic: () => { [440, 659, 880, 1175].forEach((f, i) => playTone(f, 0.1, 'triangle', 0.06, i * 0.06)); },
+      heal: () => { [523, 659, 784, 988].forEach((f, i) => playTone(f, 0.12, 'sine', 0.06, i * 0.07)); },
+      damage: () => { playTone(140, 0.14, 'sawtooth', 0.07, 0); playTone(95, 0.16, 'square', 0.06, 0.06); },
+      victory: () => { [523, 659, 784, 659, 1047].forEach((f, i) => playTone(f, 0.12, 'square', 0.05, i * 0.09)); },
+      levelUp: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => playTone(f, 0.14, 'triangle', 0.06, i * 0.08)); },
+      endingFanfare: () => { [523, 659, 784, 1047, 988, 1047, 1319].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.06, i * 0.12)); }
     };
+
+    // --- 第5世界クリア（全クリア）専用・勇者のエンディングテーマ（ループ再生）---
+    let endingBgmTimer = null;
+    let endingBgmActive = false;
+
+    function startGrandEndingBgm() {
+      stopGrandEndingBgm();
+      endingBgmActive = true;
+
+      // 壮大で感動的な勇者テーマのフレーズ（周波数, 長さ(拍)）
+      const melody = [
+        [523.25, 1], [659.25, 1], [783.99, 2],
+        [1046.50, 1.5], [987.77, 0.5], [880.00, 1], [783.99, 1],
+        [698.46, 1.5], [659.25, 0.5], [587.33, 1], [659.25, 1],
+        [783.99, 2], [0, 2],
+
+        [880.00, 1], [987.77, 1], [1046.50, 2],
+        [1174.66, 1.5], [1046.50, 0.5], [987.77, 1], [783.99, 1],
+        [659.25, 1], [783.99, 1], [1046.50, 1], [1318.51, 1],
+        [1046.50, 3], [0, 1]
+      ];
+      const bass = [
+        [130.81, 4], [196.00, 4], [174.61, 4], [196.00, 4],
+        [220.00, 4], [174.61, 4], [196.00, 4], [130.81, 4]
+      ];
+      const beatSec = 0.34;
+      const totalBeats = 32;
+
+      function playLoop() {
+        if (!endingBgmActive) return;
+        if (soundEnabled) {
+          let t = 0;
+          melody.forEach(([freq, beats]) => {
+            if (freq > 0) {
+              playTone(freq, beats * beatSec * 0.92, 'triangle', 0.09, t);
+              playTone(freq * 0.5, beats * beatSec * 0.9, 'sine', 0.04, t);
+            }
+            t += beats * beatSec;
+          });
+          let bt = 0;
+          bass.forEach(([freq, beats]) => {
+            if (freq > 0) {
+              playTone(freq, beats * beatSec * 0.95, 'sawtooth', 0.035, bt);
+            }
+            bt += beats * beatSec;
+          });
+        }
+        endingBgmTimer = setTimeout(playLoop, totalBeats * beatSec * 1000);
+      }
+      playLoop();
+    }
+
+    function stopGrandEndingBgm() {
+      endingBgmActive = false;
+      if (endingBgmTimer) {
+        clearTimeout(endingBgmTimer);
+        endingBgmTimer = null;
+      }
+    }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
       document.getElementById('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
-      if (soundEnabled) sfx.beep();
     }
 
     // =========================================================
-    // 2. 全5ワールド構成データ（小学4年わり算の筆算：教科書完全準拠）
+    // 2. 全5ワールド定義
     // =========================================================
     const WORLDS = [
       {
         id: 1,
-        badge: '【1ばんめの せかい】風龍の 緑島',
-        name: '龍爪の群島・風龍の聖域',
-        mathDesc: 'しゅつだい：(2けた)÷(1けた) わり切れる計算・あまりのある計算（72÷3, 68÷4, 93÷4 など）',
-        townName: '風見の 港町「ゼファー」',
-        caveName: '風穴の 試練洞窟「ウィンドケイブ」',
-        bossId: 'w1_boss',
+        badge: '【1ばんめの せかい】',
+        name: '風龍の 緑島',
+        townName: 'かぜの むら',
+        caveName: '風龍の どうくつ',
         bossName: '風龍シルフィード',
+        mathDesc: 'しゅつだい：(2けた)÷(1けた)（南東の龍尾島は あまりのある計算）',
         endingTitle: '1ばんめの せかい「風龍の 緑島」クリア！',
-        endingStory: '風龍シルフィードに 力を みとめられ、風の龍玉を さずかった！\nつぎなる ぶたい「炎龍の 火山島」への 龍のうずしおが ひらかれた——！',
+        endingStory: '風龍シルフィードを たおし、龍爪の群島に さわやかな かぜが もどった！\nつぎの せかい「炎龍の 火山島」への とびらが ひらかれたぞ！',
         npcs: [
-          { x: 4, y: 4, color: '#38bdf8', msg: '👴「わり算の ひっ算は、大きい位から じゅんに『たてる → かける → ひく → おろす』を くり返すんじゃ！」' },
-          { x: 11, y: 4, color: '#f472b6', msg: '👩「西の島・南東の島・北西の島に ある 3つの『龍玉の台座』を ともすと、北東の ボス島への 橋が かかるよ！」' },
-          { x: 9, y: 7, color: '#facc15', msg: '🧑「3つの 龍玉を ともして 北東の 龍神祭壇へ いこう！ 町の 龍神かじ屋で けん と たてを そろえるのも わすれずにね！」' }
+          { x: 4, y: 4, color: '#22c55e', msg: '村長「わり算の ひっ算は『たてる → かける → ひく』の 3ステップじゃ！」' },
+          { x: 11, y: 5, color: '#38bdf8', msg: 'たびびと「南東の 龍尾島（りゅうびじま）に いくと、あまりのある もんだいが でるらしいぞ！」' }
         ],
         shopItems: [
-          { id: 'w1_sw1', type: 'weapon', name: 'かぜの龍剣',       power: 8,  price: 30,  desc: 'こうげき +8' },
-          { id: 'w1_sh1', type: 'shield', name: 'りゅうのうろこたて', power: 5,  price: 25,  desc: 'しゅび +5' },
-          { id: 'w1_sw2', type: 'weapon', name: 'はやての聖剣',     power: 15, price: 80,  desc: 'こうげき +15（ボスせんに おすすめ！）' },
-          { id: 'w1_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 25,  desc: 'HP・MP ぜんかいふく' }
+          { id: 'w1_wp1', name: 'かぜの龍剣', type: 'weapon', power: 8, price: 40, desc: 'こうげきりょく +8' },
+          { id: 'w1_wp2', name: 'はやての聖剣', type: 'weapon', power: 15, price: 110, desc: 'こうげきりょく +15' },
+          { id: 'w1_sh1', name: 'りゅうのうろこたて', type: 'shield', power: 5, price: 45, desc: 'しゅびりょく +5' },
+          { id: 'w1_pot', name: 'やくそうセット', type: 'potion', power: 0, price: 20, desc: 'HP・MP ぜんかいふく' }
         ]
       },
       {
         id: 2,
-        badge: '【2ばんめの せかい】炎龍の 火山島',
-        name: '紅蓮の龍島・マグマ神殿',
-        mathDesc: 'しゅつだい：(3けた)÷(1けた) 商が3けた/2けた・空位0あり（834÷3, 642÷6, 252÷6 など）',
-        townName: '鍛冶の 砦町「イグニア」',
-        caveName: '溶岩の 龍穴「ブレイズケイブ」',
-        bossId: 'w2_boss',
+        badge: '【2ばんめの せかい】',
+        name: '炎龍の 火山島',
+        townName: 'ほのおの まち',
+        caveName: '炎龍の 溶岩どうくつ',
         bossName: '炎龍イグニール',
+        mathDesc: 'しゅつだい：(3けた)÷(1けた)（南東の龍尾島は あまりのある計算）',
         endingTitle: '2ばんめの せかい「炎龍の 火山島」クリア！',
-        endingStory: '炎龍イグニールを うちたおし、炎の龍玉が かがやきはじめた！\n3つめの ぶたい「水龍の 群島」への 海の龍道が あらわれた——！',
+        endingStory: '炎龍イグニールを たおし、火山島に おだやかな ぬくもりが もどった！\nつぎの せかい「水龍の 群島」への とびらが ひらかれたぞ！',
         npcs: [
-          { x: 4, y: 4, color: '#fb923c', msg: '🧙‍♂️「『252÷6』のように 百のくらいに 商が たたないときは、十のくらいから 商を たてよう！」' },
-          { x: 11, y: 4, color: '#f472b6', msg: '🧝‍♀️「3つの 龍玉（西・南東・北西の島）に 光を ともせば、炎龍イグニールの 神殿へ わたる 橋が あらわれるわ！」' },
-          { x: 9, y: 7, color: '#facc15', msg: '🛡️「北東の 神殿に『炎龍イグニール』が いるぞ。ほのおの龍剣と たてを そうびして いどもう！」' }
+          { x: 4, y: 4, color: '#f97316', msg: 'かじや「3けた÷1けたは、百の位が われないときは 十の位から 商を たてよう！」' },
+          { x: 11, y: 5, color: '#facc15', msg: 'せんし「南東の 龍尾島は あまりのある むずかしい 問題が でるから 注意しよう！」' }
         ],
         shopItems: [
-          { id: 'w2_sw1', type: 'weapon', name: 'ほのおの龍剣',     power: 23, price: 130, desc: 'こうげき +23' },
-          { id: 'w2_sh1', type: 'shield', name: 'ほのおの龍たて',   power: 11, price: 110, desc: 'しゅび +11' },
-          { id: 'w2_sw2', type: 'weapon', name: 'クリムゾンドラゴン', power: 31, price: 220, desc: 'こうげき +31' },
-          { id: 'w2_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 35,  desc: 'HP・MP ぜんかいふく' }
+          { id: 'w2_wp1', name: 'ほのおの龍剣', type: 'weapon', power: 23, price: 180, desc: 'こうげきりょく +23' },
+          { id: 'w2_wp2', name: 'クリムゾンドラゴン', type: 'weapon', power: 31, price: 320, desc: 'こうげきりょく +31' },
+          { id: 'w2_sh1', name: 'ほのおの龍たて', type: 'shield', power: 11, price: 160, desc: 'しゅびりょく +11' },
+          { id: 'w2_pot', name: 'やくそうセット', type: 'potion', power: 0, price: 35, desc: 'HP・MP ぜんかいふく' }
         ]
       },
       {
         id: 3,
-        badge: '【3ばんめの せかい】水龍の 群島',
-        name: '蒼海の龍島・深淵の祭壇',
-        mathDesc: 'しゅつだい：(2けた・3けた)÷(2けた) 商が1けた・仮商の修正（96÷32, 175÷35, 252÷36 など）',
-        townName: '潮風の 港町「アクエリア」',
-        caveName: '海底の 龍宮「アビスケイブ」',
-        bossId: 'w3_boss',
+        badge: '【3ばんめの せかい】',
+        name: '水龍の 群島',
+        townName: 'みなとの まち',
+        caveName: '水龍の 海底どうくつ',
         bossName: '水龍リヴァイア',
+        mathDesc: 'しゅつだい：(2〜3けた)÷(2けた) 商が1けた（南東は あまりあり）',
         endingTitle: '3ばんめの せかい「水龍の 群島」クリア！',
-        endingStory: '水龍リヴァイアの 試練を のりこえ、水の龍玉を 手に入れた！\nいよいよ 雲の上の「雷龍の 天空城」へ のぼる ときが きた——！',
+        endingStory: '水龍リヴァイアを たおし、うつくしい うみの せかいに へいわが もどった！\nつぎの せかい「雷龍の 天空城」への とびらが ひらかれたぞ！',
         npcs: [
-          { x: 4, y: 4, color: '#22d3ee', msg: '🔮「2けたで わるときは『📝 かけ算メモ』ボタンを おすと、わる数×1〜9 の けんとうが つけられるぞ！」' },
-          { x: 11, y: 4, color: '#38bdf8', msg: '📜「西・南東・北西の 3つの島に ある 龍玉の台座を しらべて、水龍リヴァイアへの 封印の橋を とこう！」' },
-          { x: 9, y: 7, color: '#facc15', msg: '⚔️「北東の 祭壇に『水龍リヴァイア』が まっている！ 蒼海の龍剣を そろえて いどもう！」' }
+          { x: 4, y: 4, color: '#0ea5e9', msg: 'せんちょう「2けたで わるときは、右上の『かけ算メモ』も つかって 商の 見当を つけよう！」' },
+          { x: 11, y: 5, color: '#67e8f9', msg: 'うみびと「くり上がりメモに 小さな 数字を 書いておくと かけ算の ミスが へるぞ！」' }
         ],
         shopItems: [
-          { id: 'w3_sw1', type: 'weapon', name: 'そうかいの龍剣',   power: 40, price: 280, desc: 'こうげき +40' },
-          { id: 'w3_sh1', type: 'shield', name: 'そうかいの龍たて', power: 18, price: 240, desc: 'しゅび +18' },
-          { id: 'w3_sw2', type: 'weapon', name: 'リヴァイアブレード', power: 49, price: 400, desc: 'こうげき +49' },
-          { id: 'w3_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 45,  desc: 'HP・MP ぜんかいふく' }
+          { id: 'w3_wp1', name: 'そうかいの龍剣', type: 'weapon', power: 40, price: 420, desc: 'こうげきりょく +40' },
+          { id: 'w3_wp2', name: 'リヴァイアブレード', type: 'weapon', power: 49, price: 680, desc: 'こうげきりょく +49' },
+          { id: 'w3_sh1', name: 'そうかいの龍たて', type: 'shield', power: 18, price: 380, desc: 'しゅびりょく +18' },
+          { id: 'w3_pot', name: 'やくそうセット', type: 'potion', power: 0, price: 50, desc: 'HP・MP ぜんかいふく' }
         ]
       },
       {
         id: 4,
-        badge: '【4ばんめの せかい】雷龍の 天空城',
-        name: '雷鳴の浮遊島・天空の祭壇',
-        mathDesc: 'しゅつだい：商が2けた・3けたになる (3けた・4けた)÷(2けた)（552÷24, 730÷24, 9646÷26 など）',
-        townName: '天空の 城下町「サンダリア」',
-        caveName: '雷雲の 回廊「ストームホール」',
-        bossId: 'w4_boss',
+        badge: '【4ばんめの せかい】',
+        name: '雷龍の 天空城',
+        townName: 'てんくうの まち',
+        caveName: '雷龍の 雲上どうくつ',
         bossName: '雷龍バハムート',
+        mathDesc: 'しゅつだい：(3〜4けた)÷(2けた) 商が2〜3けた（南東は あまりあり）',
         endingTitle: '4ばんめの せかい「雷龍の 天空城」クリア！',
-        endingStory: '雷龍バハムートを うちくだき、4つの 龍玉が そろった！\nさいごの ぶたい「創世龍の 聖域」への 光の階段が あらわれる——！',
+        endingStory: '雷龍バハムートを たおし、天空に まばゆい ひかりが さしこんだ！\nいよいよ さいごの せかい「創世龍の 聖域」へ たびだとう！',
         npcs: [
-          { x: 4, y: 4, color: '#fde047', msg: '⚡「『552÷24』は 十のくらいに 2をたてて 48をひき、7に 2をおろして 72÷24 を 計算するぞ！」' },
-          { x: 11, y: 4, color: '#38bdf8', msg: '🕊️「3つの 龍玉に 光を ともすと、天空の 祭壇へ つづく 虹の橋が かかるわよ！」' },
-          { x: 9, y: 7, color: '#facc15', msg: '👑「雷龍バハムートは 強てきだ！ いなずまの龍剣と たてを そうびして いどもう！」' }
+          { x: 4, y: 4, color: '#6366f1', msg: 'けんじゃ「商が 2けた・3けたに なっても、くり返しは おなじ！ 1だんずつ おちついて とこう！」' },
+          { x: 11, y: 5, color: '#fde047', msg: 'てんし「あまりのある 問題は 南東の 龍尾島だけだ。じゅんびをして いどもう！」' }
         ],
         shopItems: [
-          { id: 'w4_sw1', type: 'weapon', name: 'いなずまの龍剣',   power: 60, price: 520, desc: 'こうげき +60' },
-          { id: 'w4_sh1', type: 'shield', name: 'いなずまの龍たて', power: 26, price: 440, desc: 'しゅび +26' },
-          { id: 'w4_sw2', type: 'weapon', name: 'バハムートソード', power: 72, price: 680, desc: 'こうげき +72' },
-          { id: 'w4_pot', type: 'potion', name: '龍神のしずく',     power: 0,  price: 60,  desc: 'HP・MP ぜんかいふく' }
+          { id: 'w4_wp1', name: 'いなずまの龍剣', type: 'weapon', power: 60, price: 850, desc: 'こうげきりょく +60' },
+          { id: 'w4_wp2', name: 'バハムートソード', type: 'weapon', power: 72, price: 1200, desc: 'こうげきりょく +72' },
+          { id: 'w4_sh1', name: 'いなずまの龍たて', type: 'shield', power: 26, price: 780, desc: 'しゅびりょく +26' },
+          { id: 'w4_pot', name: 'やくそうセット', type: 'potion', power: 0, price: 70, desc: 'HP・MP ぜんかいふく' }
         ]
       },
       {
         id: 5,
-        badge: '【5ばんめの せかい】創世龍の 聖域',
-        name: '星くずの龍神殿・創世の祭壇',
-        mathDesc: 'しゅつだい：小数のわり算の筆算（7.2÷3, 4.92÷6, 98.7÷21, 15.6÷8）＆ 25びょう タイムアタック！',
-        townName: '龍神の 聖都「アストラル」',
-        caveName: '星くずの 龍穴「コズミックケイブ」',
-        bossId: 'w5_boss',
+        badge: '【5ばんめの せかい】',
+        name: '創世龍の 聖域',
+        townName: 'せいなる まち',
+        caveName: '創世龍の 試練どうくつ',
         bossName: 'そうせい龍神オメガ',
-        endingTitle: '🏆 5つの 龍島 ぜんぶ クリア！龍神の聖剣 完成！ 🏆',
-        endingStory: 'そうせい龍神オメガに うち勝ち、伝説の「龍神の聖剣エクスカリバー」が かんせいした！\nきみこそ 4年生のわり算の ひっ算（整数・小数）を すべて マスターした しんの「龍神の勇者」だ！！\nおめでとう！ これからも じしんを もって 算数の ぼうけんを つづけよう！',
+        mathDesc: 'しゅつだい：小数のわり算の ひっ算（すべて わり切れる問題）',
+        endingTitle: '🎉 全5世界クリア！ 龍神の聖剣 マスター！',
+        endingStory: 'そうせい龍神オメガを うちたおし、5つの 龍島すべてに 永遠の へいわが もどった！\nきみこそ でんせつの「創世の 龍神ゆうしゃ」だ！ 本当に おめでとう！！',
         npcs: [
-          { x: 4, y: 4, color: '#fde047', msg: '🌟「小数の わり算の ひっ算も やりかたは おなじ！ 商の 小数点は、わられる数の 小数点に そろえて うつぞ！」' },
-          { x: 11, y: 4, color: '#38bdf8', msg: '⏳「さいごの 聖域でも 3つの 龍玉を ともして、北東の 祭壇に まつ『そうせい龍神オメガ』に いどもう！」' },
-          { x: 9, y: 7, color: '#f472b6', msg: '🏆「オメガを たおせば、5つの 龍島 ぜんぶ クリアの グランドフィナーレだ！ がんばれ、ゆうしゃよ！」' }
+          { x: 4, y: 4, color: '#c084fc', msg: 'だいけんじゃ「小数の わり算は、わられる数の 小数点の まうえに 商の 小数点を うつのが コツじゃ！」' },
+          { x: 11, y: 5, color: '#fde047', msg: 'おうさま「そうせい龍神オメガは 25びょう い内の タイムアタック しょうぶ！ ゆうきを もって いどめ！」' }
         ],
         shopItems: [
-          { id: 'w5_sw1', type: 'weapon', name: 'アストラルドラゴン',     power: 85,  price: 850,  desc: 'こうげき +85' },
-          { id: 'w5_sh1', type: 'shield', name: 'りゅうじんの聖たて',     power: 36,  price: 730,  desc: 'しゅび +36' },
-          { id: 'w5_sw2', type: 'weapon', name: '龍神の聖剣エクスカリバー', power: 110, price: 1200, desc: 'こうげき +110（さいきょうの 龍剣）' },
-          { id: 'w5_pot', type: 'potion', name: '龍神のしずく',           power: 0,   price: 80,   desc: 'HP・MP ぜんかいふく' }
+          { id: 'w5_wp1', name: 'アストラルドラゴン', type: 'weapon', power: 85, price: 1600, desc: 'こうげきりょく +85' },
+          { id: 'w5_wp2', name: '龍神の聖剣エクスカリバー', type: 'weapon', power: 110, price: 2400, desc: 'こうげきりょく +110' },
+          { id: 'w5_sh1', name: 'りゅうじんの聖たて', type: 'shield', power: 36, price: 1500, desc: 'しゅびりょく +36' },
+          { id: 'w5_pot', name: 'やくそうセット', type: 'potion', power: 0, price: 90, desc: 'HP・MP ぜんかいふく' }
         ]
       }
     ];
 
     // =========================================================
-    // 3. マップ構造生成（龍の爪＆群島型 48×36 の完全新レイアウト＋砂浜境界線）
+    // 3. マップ生成＆龍玉・ボス・宝箱・あまりの島判定
     // =========================================================
     const MAPS = {
       world: { w: 48, h: 36, data: [] },
-      town: {
-        w: 16, h: 12,
-        data: [
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
-          [8,12,12,12,12,12,8,12,12,12,12,12,12,12,12,8],
-          [8,12,7,12,12,12,8,12,13,13,12,12,12,12,12,8],
-          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
-          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
-          [8,12,12,2,12,12,12,12,12,12,12,2,12,12,12,8],
-          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
-          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
-          [8,12,12,12,12,12,12,12,12,12,12,12,12,12,12,8],
-          [8,12,12,12,12,12,12,14,14,12,12,12,12,12,12,8],
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8]
-        ]
-      },
-      cave: {
-        w: 18, h: 14,
-        data: [
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
-          [8,15,15,15,8,15,15,15,15,15,15,15,8,15,15,15,15,8],
-          [8,15,8,15,8,15,8,8,8,8,8,15,8,15,8,8,15,8],
-          [8,15,8,15,15,15,15,15,15,15,8,15,15,15,15,8,15,8],
-          [8,15,8,8,8,8,8,15,8,15,8,8,8,8,15,8,15,8],
-          [8,15,15,15,15,15,15,15,8,15,15,15,15,15,15,15,15,8],
-          [8,8,8,8,8,8,8,15,8,8,8,8,8,8,8,8,15,8],
-          [8,15,15,15,15,15,15,15,15,15,15,15,15,15,15,8,15,8],
-          [8,15,8,8,8,8,8,8,8,8,8,8,8,8,15,8,15,8],
-          [8,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,8],
-          [8,8,8,8,8,8,8,8,14,14,8,8,8,8,8,8,8,8],
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
-          [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8]
-        ]
-      }
+      town:  { w: 16, h: 12, data: [] },
+      cave:  { w: 18, h: 14, data: [] }
     };
 
     let activeChests = [];
     let activeBosses = [];
     let activeOrbs = [];
 
-    function areAllOrbsLit(worldNum) {
-      return [1, 2, 3].every(idx => state.litOrbs.includes(`w${worldNum}_orb${idx}`));
-    }
-
-    // 南東の龍尾島にいるかどうか判定（ここだけ「あまりのある問題」が出題される）
     function isInRemainderIsland() {
       return state.currentMap === 'world' && state.px >= 35 && state.py >= 18;
     }
 
     function updateBossBridgeTiles(worldNum) {
-      const unlocked = areAllOrbsLit(worldNum);
-      for (let y = 14; y <= 15; y++) {
-        for (let x = 31; x <= 33; x++) {
-          MAPS.world.data[y][x] = unlocked ? 6 : 0;
-        }
+      const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${worldNum}_orb${i}`)).length;
+      const open = litCount >= 3;
+      const d = MAPS.world.data;
+      if (!d || d.length === 0) return;
+      const tile = open ? 6 : 0;
+      // 中央本島の上端（x=27〜28, y=14）から北へ（y=10まで）
+      for (let y = 10; y <= 14; y++) {
+        d[y][27] = tile;
+        d[y][28] = tile;
+      }
+      // そのまま東へ折れて北東のボス島（x=34）へ接続（y=10〜11）
+      for (let x = 29; x <= 33; x++) {
+        d[10][x] = tile;
+        d[11][x] = tile;
       }
     }
 
     function buildMapsForWorld(worldNum) {
-      const W = MAPS.world.w; // 48
-      const H = MAPS.world.h; // 36
-      MAPS.world.data = [];
-      const bridgeUnlocked = areAllOrbsLit(worldNum);
+      // --- ワールドマップ (48 x 36) ---
+      const W = 48, H = 36;
+      const wData = Array.from({ length: H }, () => Array(W).fill(0));
 
-      // 龍が翼を広げたような群島レイアウト（中央本島・西の三日月島・南東の龍尾島・北西の龍穴島・北東の龍神祭壇島）
-      for (let y = 0; y < H; y++) {
-        const row = [];
-        for (let x = 0; x < W; x++) {
-          const inCenterIsland = (x >= 16 && x <= 31 && y >= 15 && y <= 27);
-          const inWestIsland   = (x >= 3 && x <= 12 && y >= 17 && y <= 31);
-          const inSeIsland     = (x >= 35 && x <= 44 && y >= 18 && y <= 32);
-          const inNwCaveIsland = (x >= 4 && x <= 17 && y >= 3 && y <= 12);
-          const inNeBossIsland = (x >= 30 && x <= 44 && y >= 2 && y <= 13);
-
-          // 3本の海上橋 ＋ 北東ボス島への封印の橋（3つの龍玉点灯で出現）
-          const onBridgeWest   = (x >= 13 && x <= 15 && y >= 21 && y <= 23);
-          const onBridgeEast   = (x >= 32 && x <= 34 && y >= 22 && y <= 24);
-          const onBridgeNw     = (x >= 15 && x <= 17 && y >= 13 && y <= 14) || (x >= 18 && x <= 19 && y >= 14 && y <= 14);
-          const onBridgeBoss   = bridgeUnlocked && (x >= 31 && x <= 33 && y >= 14 && y <= 15);
-
-          if (onBridgeWest || onBridgeEast || onBridgeNw || onBridgeBoss) {
-            row.push(6);
-          } else if (inNeBossIsland) {
-            if (x === 30 || y === 2 || x === 44 || (y === 13 && (x < 31 || x > 33))) {
-              row.push(8);
-            } else {
-              row.push(5);
-            }
-          } else if (inNwCaveIsland) {
-            if ((x + y) % 7 === 0 && (x * y) % 4 === 0 && !(x >= 8 && x <= 12 && y >= 6 && y <= 10)) {
-              row.push(2);
-            } else {
-              row.push(4);
-            }
-          } else if (inWestIsland || inSeIsland) {
-            if ((x + y) % 7 === 0 && (x * y) % 3 === 0) {
-              row.push(2);
-            } else {
-              row.push(3);
-            }
-          } else if (inCenterIsland) {
-            if ((x + y + worldNum) % 6 === 0 && (x * y) % 5 === 0 && !(x >= 20 && x <= 27 && y >= 18 && y <= 25)) {
-              row.push(2);
-            } else {
-              row.push(1);
-            }
-          } else {
-            row.push(0);
+      const fillRect = (arr, x1, y1, x2, y2, val) => {
+        for (let y = y1; y <= y2; y++) {
+          for (let x = x1; x <= x2; x++) {
+            if (y >= 0 && y < arr.length && x >= 0 && x < arr[0].length) arr[y][x] = val;
           }
-        }
-        MAPS.world.data.push(row);
-      }
-
-      // 中央本島の施設配置（やどや・町）と北西島の洞窟配置
-      MAPS.world.data[22][21] = 7;  // やどや
-      MAPS.world.data[19][26] = 10; // 町の入り口
-      MAPS.world.data[7][10]  = 11; // 洞窟の入り口
-
-      const goldBase = worldNum * 60;
-      const hpBonus = 14 + worldNum * 4;
-      activeChests = [
-        { id: `w${worldNum}_c1`, map: 'world', x: 5,  y: 29, type: 'gold',  amount: goldBase, msg: `西の三日月島の たからばこを あけた！ ${goldBase} ゴールドを てにいれた！` },
-        { id: `w${worldNum}_c2`, map: 'world', x: 42, y: 30, type: 'berry', amount: hpBonus,  msg: `南東の龍尾島で「龍樹のきのみ」を みつけた！ さいだいHPが ${hpBonus} ふえた！` },
-        { id: `w${worldNum}_c3`, map: 'world', x: 6,  y: 4,  type: 'gold',  amount: goldBase + 45, msg: `北西の龍穴島の たからばこから ${goldBase + 45} ゴールドを てにいれた！` },
-        { id: `w${worldNum}_c4`, map: 'world', x: 42, y: 20, type: 'gold',  amount: goldBase + 35, msg: `龍尾島の ほこらから ${goldBase + 35} ゴールドを てにいれた！` },
-        { id: `w${worldNum}_c5`, map: 'cave',  x: 1,  y: 1,  type: 'gold',  amount: goldBase + 55, msg: `どうくつの たからばこから ${goldBase + 55} ゴールドを てにいれた！` },
-        { id: `w${worldNum}_c6`, map: 'cave',  x: 16, y: 1,  type: 'magic_nut', amount: 6,    msg: `どうくつの おくで「星龍のきのみ」を たべた！ さいだいMPが 6 ふえた！` }
-      ];
-
-      activeChests.forEach(c => {
-        c.opened = state.openedChests.includes(c.id);
-        if (c.map === 'world') {
-          MAPS.world.data[c.y][c.x] = c.opened ? (c.y < 14 ? 4 : (c.x < 15 || c.x > 33 ? 3 : 1)) : 9;
-        }
-      });
-
-      MAPS.cave.data[1][1] = state.openedChests.includes(`w${worldNum}_c5`) ? 15 : 9;
-      MAPS.cave.data[1][16] = state.openedChests.includes(`w${worldNum}_c6`) ? 15 : 9;
-
-      // 世界ごとに異なる「3つの龍玉の台座（キーアイテム）」と「守り神（ボス・中ボス）」の配置テーブル
-      const WORLD_LAYOUTS = {
-        1: {
-          orbs: [
-            { x: 6,  y: 20, islandName: '西の三日月島' },
-            { x: 40, y: 27, islandName: '南東の龍尾島' },
-            { x: 14, y: 6,  islandName: '北西の龍穴島' }
-          ],
-          subBossPos: { x: 9,  y: 3 },
-          bossPos:    { x: 38, y: 6 }
-        },
-        2: {
-          orbs: [
-            { x: 10, y: 28, islandName: '西の三日月島' },
-            { x: 37, y: 21, islandName: '南東の龍尾島' },
-            { x: 6,  y: 10, islandName: '北西の龍穴島' }
-          ],
-          subBossPos: { x: 15, y: 5 },
-          bossPos:    { x: 41, y: 9 }
-        },
-        3: {
-          orbs: [
-            { x: 4,  y: 24, islandName: '西の三日月島' },
-            { x: 42, y: 25, islandName: '南東の龍尾島' },
-            { x: 15, y: 9,  islandName: '北西の龍穴島' }
-          ],
-          subBossPos: { x: 3,  y: 7 },
-          bossPos:    { x: 34, y: 5 }
-        },
-        4: {
-          orbs: [
-            { x: 9,  y: 19, islandName: '西の三日月島' },
-            { x: 36, y: 30, islandName: '南東の龍尾島' },
-            { x: 8,  y: 4,  islandName: '北西の龍穴島' }
-          ],
-          subBossPos: { x: 13, y: 9 },
-          bossPos:    { x: 40, y: 4 }
-        },
-        5: {
-          orbs: [
-            { x: 8,  y: 30, islandName: '西の三日月島' },
-            { x: 41, y: 22, islandName: '南東の龍尾島' },
-            { x: 12, y: 5,  islandName: '北西の龍穴島' }
-          ],
-          subBossPos: { x: 9,  y: 7 },
-          bossPos:    { x: 37, y: 8 }
         }
       };
 
-      const layout = WORLD_LAYOUTS[worldNum] || WORLD_LAYOUTS[1];
+      // 5つの島を配置
+      fillRect(wData, 17, 15, 29, 27, 1); // 中央本島（スタート）
+      fillRect(wData, 4, 16, 13, 28, 3);  // 西の三日月島
+      fillRect(wData, 35, 18, 44, 30, 3); // 南東の龍尾島（あまりの島）
+      fillRect(wData, 6, 4, 17, 12, 4);   // 北西の龍穴島
+      fillRect(wData, 34, 4, 44, 13, 5);  // 北東のボス島（龍神祭壇）
 
-      // 3つの島にある「龍玉の台座（封印石）」
-      activeOrbs = layout.orbs.map((pos, idx) => ({
-        id: `w${worldNum}_orb${idx + 1}`,
-        x: pos.x,
-        y: pos.y,
-        islandName: pos.islandName
-      }));
-      activeOrbs.forEach(orb => {
-        orb.lit = state.litOrbs.includes(orb.id);
-        MAPS.world.data[orb.y][orb.x] = orb.lit ? 17 : 16;
+      // 島どうしを結ぶ橋
+      fillRect(wData, 14, 21, 16, 22, 6); // 中央 <-> 西
+      fillRect(wData, 30, 22, 34, 23, 6); // 中央 <-> 南東
+      fillRect(wData, 10, 13, 11, 15, 6); // 西 <-> 北西
+
+      // 施設・装飾
+      wData[22][23] = 7;  // やどや（スタート地点）
+      wData[19][26] = 10; // 町の入り口
+      wData[7][11] = 11;  // 洞窟の入り口
+
+      // ワールドごとの龍玉3つとラスボスの配置
+      const orbConfigs = {
+        1: [{ x: 8, y: 22, islandName: '西の三日月島' }, { x: 40, y: 24, islandName: '南東の龍尾島' }, { x: 14, y: 8, islandName: '北西の龍穴島' }],
+        2: [{ x: 6, y: 26, islandName: '西の三日月島' }, { x: 42, y: 20, islandName: '南東の龍尾島' }, { x: 8, y: 10, islandName: '北西の龍穴島' }],
+        3: [{ x: 11, y: 18, islandName: '西の三日月島' }, { x: 38, y: 28, islandName: '南東の龍尾島' }, { x: 15, y: 6, islandName: '北西の龍穴島' }],
+        4: [{ x: 7, y: 19, islandName: '西の三日月島' }, { x: 41, y: 27, islandName: '南東の龍尾島' }, { x: 12, y: 5, islandName: '北西の龍穴島' }],
+        5: [{ x: 10, y: 25, islandName: '西の三日月島' }, { x: 37, y: 21, islandName: '南東の龍尾島' }, { x: 16, y: 10, islandName: '北西の龍穴島' }]
+      };
+      const bossPosByWorld = {
+        1: { x: 39, y: 8 },
+        2: { x: 41, y: 6 },
+        3: { x: 37, y: 10 },
+        4: { x: 42, y: 10 },
+        5: { x: 39, y: 7 }
+      };
+      const subBossPosByWorld = {
+        1: { x: 8, y: 3 },
+        2: { x: 13, y: 4 },
+        3: { x: 5, y: 5 },
+        4: { x: 12, y: 3 },
+        5: { x: 8, y: 2 }
+      };
+
+      activeOrbs = orbConfigs[worldNum].map((o, i) => {
+        const id = `w${worldNum}_orb${i + 1}`;
+        const lit = state.litOrbs.includes(id);
+        wData[o.y][o.x] = lit ? 17 : 16;
+        return { id, x: o.x, y: o.y, islandName: o.islandName, lit };
       });
 
-      const wData = WORLDS[worldNum - 1];
-      const subBossId = `w${worldNum}_sub`;
+      MAPS.world = { w: W, h: H, data: wData };
+      updateBossBridgeTiles(worldNum);
+
+      // --- 町マップ (16 x 12) ---
+      const TW = 16, TH = 12;
+      const tData = Array.from({ length: TH }, () => Array(TW).fill(12));
+      for (let x = 0; x < TW; x++) { tData[0][x] = 2; tData[TH - 1][x] = 2; }
+      for (let y = 0; y < TH; y++) { tData[y][0] = 2; tData[y][TW - 1] = 2; }
+      tData[TH - 1][7] = 14; // でぐち
+      tData[2][7] = 13;      // 龍神屋（ショップ）
+      tData[2][3] = 7;       // やどや
+      MAPS.town = { w: TW, h: TH, data: tData };
+
+      // --- 洞窟マップ (18 x 14) ---
+      const CW = 18, CH = 14;
+      const cData = Array.from({ length: CH }, () => Array(CW).fill(15));
+      for (let x = 0; x < CW; x++) { cData[0][x] = 8; cData[CH - 1][x] = 8; }
+      for (let y = 0; y < CH; y++) { cData[y][0] = 8; cData[y][CW - 1] = 8; }
+      cData[CH - 1][8] = 14; // でぐち
+      MAPS.cave = { w: CW, h: CH, data: cData };
+
+      // 宝箱配置
+      activeChests = [
+        { id: `w${worldNum}_c1`, map: 'world', x: 5, y: 20, type: 'gold', amount: 50 * worldNum, msg: `${50 * worldNum} G を てにいれた！`, opened: state.openedChests.includes(`w${worldNum}_c1`) },
+        { id: `w${worldNum}_c2`, map: 'cave', x: 3, y: 3, type: 'berry', amount: 15, msg: 'いのちのきのみ！ さいだいHPが 15 ふえた！', opened: state.openedChests.includes(`w${worldNum}_c2`) },
+        { id: `w${worldNum}_c3`, map: 'cave', x: 14, y: 3, type: 'magic_nut', amount: 5, msg: 'ふしぎなきのみ！ さいだいMPが 5 ふえた！', opened: state.openedChests.includes(`w${worldNum}_c3`) }
+      ];
+      activeChests.forEach(c => {
+        if (!c.opened) MAPS[c.map].data[c.y][c.x] = 9;
+      });
+
+      // ボス配置（洞窟の中ボス ＋ 北東のワールドボス）
+      const bp = bossPosByWorld[worldNum];
+      const sp = subBossPosByWorld[worldNum];
       activeBosses = [
-        { id: `boss_${subBossId}`, map: 'cave',  monsterId: subBossId,     x: layout.subBossPos.x, y: layout.subBossPos.y, defeated: state.defeatedBosses.includes(`boss_${subBossId}`) },
-        { id: `boss_${wData.bossId}`, map: 'world', monsterId: wData.bossId, x: layout.bossPos.x, y: layout.bossPos.y, defeated: state.clearedWorlds.includes(worldNum) }
+        { id: `w${worldNum}_sub`, map: 'cave', x: sp.x, y: sp.y, monsterId: `w${worldNum}_sub`, defeated: state.defeatedBosses.includes(`w${worldNum}_sub`) },
+        { id: `w${worldNum}_boss`, map: 'world', x: bp.x, y: bp.y, monsterId: `w${worldNum}_boss`, defeated: state.defeatedBosses.includes(`w${worldNum}_boss`) }
       ];
     }
 
     // =========================================================
-    // 4. 龍神テーマ新モンスター全18種（ピクセルアート一新）＆実績メダル
+    // 4. 龍神テーマ新モンスター全18種（高解像度ベクターイラストSVG）＆実績メダル
     // =========================================================
     const MONSTERS = [
       // --- 1ばんめの せかい：風龍の 緑島 ---
       {
         id: 'windwyvern', name: 'グリーンワイパーン', world: 1, hp: 40, atk: 5, exp: 16, gold: 16,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="6" y="2" width="4" height="3" fill="#22c55e"/><rect x="6" y="1" width="1" height="1" fill="#facc15"/><rect x="9" y="1" width="1" height="1" fill="#facc15"/>
-          <rect x="1" y="4" width="5" height="5" fill="#4ade80"/><rect x="10" y="4" width="5" height="5" fill="#4ade80"/>
-          <rect x="6" y="5" width="4" height="6" fill="#16a34a"/><rect x="7" y="3" width="1" height="1" fill="#ffffff"/><rect x="8" y="3" width="1" height="1" fill="#ffffff"/>
-          <rect x="7" y="11" width="2" height="3" fill="#15803d"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_ww" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M40 50 C14 26, 8 52, 24 68 L40 70 Z" fill="#34d399"/>
+            <path d="M80 50 C106 26, 112 52, 96 68 L80 70 Z" fill="#34d399"/>
+            <path d="M60 94 C34 92, 30 58, 42 36 C50 22, 70 22, 78 36 C90 58, 86 92, 60 94 Z" fill="url(#g_ww)"/>
+          </g>
+          <circle cx="50" cy="48" r="5" fill="#0f172a"/><circle cx="52" cy="46" r="2" fill="#fff"/>
+          <circle cx="70" cy="48" r="5" fill="#0f172a"/><circle cx="72" cy="46" r="2" fill="#fff"/>
+          <path d="M53 60 Q60 66 67 60" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`
+      },
+      // 第1世界 追加モンスター（新しい形・固有シルエット）
+      {
+        id: 'windslime', name: 'ミントカブト', world: 1, hp: 36, atk: 4, exp: 14, gold: 14,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M60 40 C50 22, 42 18, 48 8 C56 16, 60 22, 60 22 C60 22, 64 16, 72 8 C78 18, 70 22, 60 40 Z" fill="#fde047"/>
+            <path d="M36 58 L18 52 M34 72 L16 74 M84 58 L102 52 M86 72 L104 74" stroke="#166534" stroke-width="5"/>
+            <ellipse cx="60" cy="68" rx="26" ry="28" fill="url(#g_ms)"/>
+            <path d="M34 62 Q60 50 86 62" fill="none" stroke="#14532d" stroke-width="3"/>
+          </g>
+          <ellipse cx="48" cy="54" rx="7" ry="4" fill="#fff" opacity="0.45" transform="rotate(-20 48 54)"/>
+          <circle cx="48" cy="70" r="5" fill="#0f172a"/><circle cx="50" cy="68" r="2" fill="#fff"/>
+          <circle cx="72" cy="70" r="5" fill="#0f172a"/><circle cx="74" cy="68" r="2" fill="#fff"/>
+          <path d="M53 81 Q60 86 67 81" fill="none" stroke="#dcfce7" stroke-width="2.5" stroke-linecap="round"/>
         </svg>`
       },
       {
         id: 'leafdrake', name: 'リーフドレイク', world: 1, hp: 50, atk: 7, exp: 22, gold: 20,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="4" y="2" width="8" height="4" fill="#15803d"/><rect x="3" y="1" width="2" height="2" fill="#fde047"/><rect x="11" y="1" width="2" height="2" fill="#fde047"/>
-          <rect x="5" y="4" width="2" height="1" fill="#ef4444"/><rect x="9" y="4" width="2" height="1" fill="#ef4444"/>
-          <rect x="3" y="6" width="10" height="6" fill="#22c55e"/><rect x="6" y="7" width="4" height="4" fill="#bef264"/>
-          <rect x="4" y="12" width="2" height="3" fill="#14532d"/><rect x="10" y="12" width="2" height="3" fill="#14532d"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_ld_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#166534"/></linearGradient>
+            <linearGradient id="g_ld_leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bef264"/><stop offset="100%" stop-color="#4d7c0f"/></linearGradient>
+          </defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M60 32 C46 10, 62 6, 68 22 Z" fill="url(#g_ld_leaf)"/>
+            <ellipse cx="60" cy="64" rx="26" ry="28" fill="url(#g_ld_body)"/>
+          </g>
+          <circle cx="50" cy="56" r="5" fill="#0f172a"/><circle cx="52" cy="54" r="2" fill="#fff"/>
+          <circle cx="70" cy="56" r="5" fill="#0f172a"/><circle cx="72" cy="54" r="2" fill="#fff"/>
+          <path d="M52 70 Q60 76 68 70" fill="none" stroke="#dcfce7" stroke-width="2.5" stroke-linecap="round"/>
         </svg>`
       },
       {
         id: 'galeraptor', name: 'ゲイルラプトル', world: 1, hp: 62, atk: 9, exp: 28, gold: 26,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="5" y="2" width="6" height="4" fill="#0d9488"/><rect x="7" y="1" width="2" height="1" fill="#a7f3d0"/>
-          <rect x="6" y="4" width="1" height="1" fill="#facc15"/><rect x="9" y="4" width="1" height="1" fill="#facc15"/>
-          <rect x="2" y="6" width="4" height="4" fill="#2dd4bf"/><rect x="10" y="6" width="4" height="4" fill="#2dd4bf"/>
-          <rect x="5" y="6" width="6" height="6" fill="#0f766e"/><rect x="5" y="12" width="2" height="3" fill="#facc15"/><rect x="9" y="12" width="2" height="3" fill="#facc15"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#065f46"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M40 54 L10 34 L20 70 L42 74 Z" fill="#6ee7b7"/>
+            <path d="M80 54 L110 34 L100 70 L78 74 Z" fill="#6ee7b7"/>
+            <path d="M60 94 L44 76 L50 34 L60 18 L70 34 L76 76 Z" fill="url(#g_gr)"/>
+          </g>
+          <circle cx="51" cy="48" r="4.5" fill="#fef08a"/><circle cx="69" cy="48" r="4.5" fill="#fef08a"/>
+          <path d="M55 56 L60 66 L65 56 Z" fill="#facc15"/>
         </svg>`
       },
       {
-        id: 'w1_sub', name: 'ストームワイバーン', world: 1, hp: 115, atk: 13, exp: 70, gold: 80,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="1" y="3" width="4" height="7" fill="#34d399"/><rect x="11" y="3" width="4" height="7" fill="#34d399"/>
-          <rect x="5" y="2" width="6" height="5" fill="#059669"/><rect x="4" y="1" width="2" height="2" fill="#facc15"/><rect x="10" y="1" width="2" height="2" fill="#facc15"/>
-          <rect x="6" y="4" width="1" height="1" fill="#ef4444"/><rect x="9" y="4" width="1" height="1" fill="#ef4444"/>
-          <rect x="5" y="7" width="6" height="6" fill="#047857"/><rect x="6" y="13" width="4" height="2" fill="#10b981"/>
-        </svg>`
+        id: 'breezebat', name: 'ブリーズバット', world: 1, hp: 44, atk: 6, exp: 18, gold: 17,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_bb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5eead4"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M40 52 C18 28, 6 44, 14 68 C26 62, 36 68, 42 70 Z" fill="url(#g_bb)"/><path d="M80 52 C102 28, 114 44, 106 68 C94 62, 84 68, 78 70 Z" fill="url(#g_bb)"/><circle cx="60" cy="58" r="22" fill="url(#g_bb)"/></g><circle cx="52" cy="54" r="4.5" fill="#fef08a"/><circle cx="68" cy="54" r="4.5" fill="#fef08a"/><path d="M55 66 Q60 71 65 66" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'mossimp', name: 'モスインプ', world: 1, hp: 48, atk: 6, exp: 20, gold: 19,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_mi" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a3e635"/><stop offset="100%" stop-color="#3f6212"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M46 28 L38 10 L54 24 Z M74 28 L82 10 L66 24 Z" fill="#fde047"/><ellipse cx="60" cy="62" rx="24" ry="28" fill="url(#g_mi)"/></g><circle cx="50" cy="52" r="5" fill="#0f172a"/><circle cx="52" cy="50" r="2" fill="#fff"/><circle cx="70" cy="52" r="5" fill="#0f172a"/><circle cx="72" cy="50" r="2" fill="#fff"/><path d="M52 65 Q60 72 68 65" fill="none" stroke="#fef9c3" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'aerowolf', name: 'エアロウルフ', world: 1, hp: 54, atk: 7, exp: 24, gold: 22,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_aw" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M42 36 L34 12 L52 30 Z M78 36 L86 12 L68 30 Z" fill="url(#g_aw)"/><path d="M60 94 C34 92, 28 60, 42 38 C52 24, 68 24, 78 38 C92 60, 86 92, 60 94 Z" fill="url(#g_aw)"/></g><circle cx="50" cy="50" r="5" fill="#fef08a"/><circle cx="70" cy="50" r="5" fill="#fef08a"/><path d="M56 60 L60 66 L64 60 Z" fill="#0f172a"/></svg>`
+      },
+      {
+        id: 'cloverdragon', name: 'クローバードラゴン', world: 1, hp: 58, atk: 8, exp: 26, gold: 24,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_cd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#166534"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><circle cx="50" cy="20" r="8" fill="#86efac"/><circle cx="70" cy="20" r="8" fill="#86efac"/><circle cx="60" cy="14" r="8" fill="#bbf7d0"/><ellipse cx="60" cy="64" rx="26" ry="26" fill="url(#g_cd)"/></g><circle cx="50" cy="56" r="5.5" fill="#0f172a"/><circle cx="52" cy="54" r="2" fill="#fff"/><circle cx="70" cy="56" r="5.5" fill="#0f172a"/><circle cx="72" cy="54" r="2" fill="#fff"/><path d="M52 68 Q60 75 68 68" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'emeraldwyrm', name: 'エメラルドワーム', world: 1, hp: 66, atk: 10, exp: 31, gold: 29,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_ew" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#065f46"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M60 18 C36 20, 32 54, 42 74 C50 88, 30 92, 42 98 C72 102, 88 86, 80 62 C74 42, 82 20, 60 18 Z" fill="url(#g_ew)"/></g><circle cx="52" cy="42" r="5" fill="#fde047"/><circle cx="68" cy="42" r="5" fill="#fde047"/><path d="M54 54 Q60 60 66 54" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
       },
       {
         id: 'w1_boss', name: '風龍シルフィード', world: 1, isWorldBoss: true, hp: 190, atk: 17, exp: 155, gold: 190,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="0" y="2" width="4" height="8" fill="#6ee7b7"/><rect x="12" y="2" width="4" height="8" fill="#6ee7b7"/>
-          <rect x="4" y="2" width="8" height="5" fill="#10b981"/><rect x="3" y="0" width="2" height="3" fill="#fde047"/><rect x="11" y="0" width="2" height="3" fill="#fde047"/>
-          <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/>
-          <rect x="4" y="7" width="8" height="7" fill="#047857"/><rect x="6" y="8" width="4" height="4" fill="#fef08a"/>
+        svg: `<svg width="198" height="180" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_w1b_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="60%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></linearGradient>
+            <linearGradient id="g_w1b_wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="40%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#047857"/></linearGradient>
+          </defs>
+          <circle cx="60" cy="56" r="46" fill="#34d399" opacity="0.22"/>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 44 C12 4, 2 32, 16 58 L4 74 L40 72 Z" fill="url(#g_w1b_wing)"/>
+            <path d="M78 44 C108 4, 118 32, 104 58 L116 74 L80 72 Z" fill="url(#g_w1b_wing)"/>
+            <path d="M46 24 L30 4 L52 18 L60 4 L68 18 L90 4 L74 24 Z" fill="#fef08a"/>
+            <path d="M60 100 C32 94, 30 38, 60 20 C90 38, 88 94, 60 100 Z" fill="url(#g_w1b_body)"/>
+          </g>
+          <ellipse cx="60" cy="70" rx="16" ry="18" fill="#d1fae5"/>
+          <path d="M43 44 L55 49 L44 52 Z" fill="#ffffff"/><path d="M77 44 L65 49 L76 52 Z" fill="#ffffff"/>
+          <circle cx="51" cy="48" r="2.2" fill="#064e3b"/><circle cx="69" cy="48" r="2.2" fill="#064e3b"/>
+        </svg>`
+      },
+      {
+        id: 'w1_sub', name: 'ストームワイバーン', world: 1, hp: 115, atk: 12, exp: 70, gold: 80,
+        svg: `<svg width="136" height="122" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_w1s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#065f46"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 48 C14 18, 6 48, 22 68 L40 70 Z" fill="#6ee7b7"/>
+            <path d="M78 48 C106 18, 114 48, 98 68 L80 70 Z" fill="#6ee7b7"/>
+            <path d="M46 28 L38 10 L54 22 Z M74 28 L82 10 L66 22 Z" fill="#facc15"/>
+            <path d="M60 96 C34 94, 30 58, 42 36 C50 22, 70 22, 78 36 C90 58, 86 94, 60 96 Z" fill="url(#g_w1s)"/>
+          </g>
+          <circle cx="50" cy="48" r="5" fill="#ef4444"/><circle cx="70" cy="48" r="5" fill="#ef4444"/>
+          <path d="M53 62 Q60 68 67 62" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
         </svg>`
       },
 
       // --- 2ばんめの せかい：炎龍の 火山島 ---
+      // 第2世界 追加モンスター（新しい形・固有シルエット）
       {
-        id: 'flamenewt', name: 'フレイムサラマンダー', world: 2, hp: 115, atk: 15, exp: 60, gold: 56,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="4" y="3" width="8" height="4" fill="#dc2626"/><rect x="5" y="4" width="2" height="1" fill="#fef08a"/><rect x="9" y="4" width="2" height="1" fill="#fef08a"/>
-          <rect x="3" y="7" width="10" height="5" fill="#ea580c"/><rect x="6" y="8" width="4" height="3" fill="#facc15"/>
-          <rect x="2" y="12" width="3" height="2" fill="#991b1b"/><rect x="11" y="12" width="3" height="2" fill="#991b1b"/>
+        id: 'flaregel', name: 'フレアフェニックス', world: 2, hp: 108, atk: 14, exp: 56, gold: 52,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M46 58 C16 24, 6 42, 18 68 C28 60, 38 66, 46 72 Z" fill="url(#g_fg)"/>
+            <path d="M74 58 C104 24, 114 42, 102 68 C92 60, 82 66, 74 72 Z" fill="url(#g_fg)"/>
+            <path d="M52 28 L60 8 L68 28 Z" fill="#fde047"/>
+            <path d="M60 94 L46 80 L54 76 L60 28 L66 76 L74 80 Z" fill="url(#g_fg)"/>
+          </g>
+          <path d="M55 48 L60 60 L65 48 Z" fill="#fde047" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="51" cy="44" r="4" fill="#0f172a"/><circle cx="69" cy="44" r="4" fill="#0f172a"/>
         </svg>`
       },
       {
         id: 'magmadrake', name: 'マグマドレイク', world: 2, hp: 140, atk: 18, exp: 75, gold: 70,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="3" y="1" width="2" height="3" fill="#facc15"/><rect x="11" y="1" width="2" height="3" fill="#facc15"/>
-          <rect x="4" y="3" width="8" height="5" fill="#7f1d1d"/><rect x="5" y="5" width="2" height="1" fill="#fb923c"/><rect x="9" y="5" width="2" height="1" fill="#fb923c"/>
-          <rect x="2" y="8" width="12" height="6" fill="#b91c1c"/><rect x="6" y="9" width="4" height="4" fill="#f97316"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_md_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 28 L30 10 L48 22 Z M78 28 L90 10 L72 22 Z" fill="#facc15"/>
+            <path d="M60 98 C30 98, 24 68, 36 40 C44 22, 76 22, 84 40 C96 68, 90 98, 60 98 Z" fill="url(#g_md_body)"/>
+          </g>
+          <ellipse cx="60" cy="76" rx="18" ry="14" fill="#fb923c"/>
+          <ellipse cx="44" cy="38" rx="6" ry="3" fill="#ffffff" opacity="0.4" transform="rotate(-25 44 38)"/>
+          <circle cx="48" cy="52" r="6" fill="#fef08a"/><circle cx="48" cy="52" r="3" fill="#0f172a"/>
+          <circle cx="72" cy="52" r="6" fill="#fef08a"/><circle cx="72" cy="52" r="3" fill="#0f172a"/>
+          <path d="M50 64 Q60 70 70 64" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
         </svg>`
       },
       {
-        id: 'w2_sub', name: 'ボルケーノレックス', world: 2, hp: 215, atk: 21, exp: 120, gold: 130,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="4" y="1" width="8" height="5" fill="#991b1b"/><rect x="6" y="0" width="4" height="1" fill="#facc15"/>
-          <rect x="5" y="3" width="2" height="1" fill="#fef08a"/><rect x="9" y="3" width="2" height="1" fill="#fef08a"/>
-          <rect x="3" y="6" width="10" height="7" fill="#dc2626"/><rect x="1" y="7" width="2" height="4" fill="#f97316"/><rect x="13" y="7" width="2" height="4" fill="#f97316"/>
-          <rect x="4" y="13" width="3" height="2" fill="#450a0a"/><rect x="9" y="13" width="3" height="2" fill="#450a0a"/>
-        </svg>`
+        id: 'embersprite', name: 'エンバースプライト', world: 2, hp: 122, atk: 16, exp: 64, gold: 60,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_es" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M60 12 L74 36 L98 44 L76 62 L82 90 L60 76 L38 90 L44 62 L22 44 L46 36 Z" fill="url(#g_es)"/></g><circle cx="52" cy="54" r="4.5" fill="#0f172a"/><circle cx="68" cy="54" r="4.5" fill="#0f172a"/><path d="M54 64 Q60 69 66 64" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'lavagolem', name: 'ラヴァミニゴーレム', world: 2, hp: 132, atk: 17, exp: 70, gold: 65,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a8a29e"/><stop offset="100%" stop-color="#44403c"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><rect x="30" y="28" width="60" height="62" rx="14" fill="url(#g_lg)"/></g><path d="M44 46 L54 50 L44 54 Z" fill="#fb923c"/><path d="M76 46 L66 50 L76 54 Z" fill="#fb923c"/><path d="M48 70 L72 70" stroke="#f97316" stroke-width="4" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'cinderhound', name: 'シンダーハウンド', world: 2, hp: 148, atk: 19, exp: 80, gold: 76,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M42 36 L30 12 L52 28 Z M78 36 L90 12 L68 28 Z" fill="#facc15"/><ellipse cx="60" cy="64" rx="26" ry="28" fill="url(#g_ch)"/></g><circle cx="50" cy="52" r="5" fill="#fef08a"/><circle cx="70" cy="52" r="5" fill="#fef08a"/><path d="M52 68 Q60 76 68 68" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
       },
       {
         id: 'w2_boss', name: '炎龍イグニール', world: 2, isWorldBoss: true, hp: 340, atk: 25, exp: 250, gold: 290,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="0" y="2" width="4" height="8" fill="#fb923c"/><rect x="12" y="2" width="4" height="8" fill="#fb923c"/>
-          <rect x="4" y="2" width="8" height="5" fill="#b91c1c"/><rect x="3" y="0" width="2" height="3" fill="#fde047"/><rect x="11" y="0" width="2" height="3" fill="#fde047"/>
-          <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/>
-          <rect x="4" y="7" width="8" height="7" fill="#991b1b"/><rect x="6" y="8" width="4" height="4" fill="#facc15"/>
+        svg: `<svg width="198" height="180" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_w2b_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="55%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#450a0a"/></linearGradient>
+            <linearGradient id="g_w2b_wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#991b1b"/></linearGradient>
+          </defs>
+          <circle cx="60" cy="56" r="46" fill="#f97316" opacity="0.22"/>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 44 C12 4, 2 32, 16 58 L4 74 L40 72 Z" fill="url(#g_w2b_wing)"/>
+            <path d="M78 44 C108 4, 118 32, 104 58 L116 74 L80 72 Z" fill="url(#g_w2b_wing)"/>
+            <path d="M46 24 L30 4 L52 18 L60 4 L68 18 L90 4 L74 24 Z" fill="#facc15"/>
+            <path d="M60 100 C32 94, 30 38, 60 20 C90 38, 88 94, 60 100 Z" fill="url(#g_w2b_body)"/>
+          </g>
+          <ellipse cx="60" cy="70" rx="16" ry="18" fill="#fef08a"/>
+          <path d="M60 56 C66 64, 68 74, 60 82 C52 74, 54 64, 60 56 Z" fill="#ef4444"/>
+          <path d="M43 44 L55 49 L44 52 Z" fill="#ffffff"/><path d="M77 44 L65 49 L76 52 Z" fill="#ffffff"/>
+          <circle cx="51" cy="48" r="2.2" fill="#7f1d1d"/><circle cx="69" cy="48" r="2.2" fill="#7f1d1d"/>
+        </svg>`
+      },
+      {
+        id: 'w2_sub', name: 'ボルケーノレックス', world: 2, hp: 210, atk: 20, exp: 120, gold: 130,
+        svg: `<svg width="136" height="122" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_w2s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M46 28 L60 10 L74 28 Z" fill="#facc15"/>
+            <rect x="28" y="34" width="64" height="58" rx="16" fill="url(#g_w2s)"/>
+          </g>
+          <circle cx="48" cy="54" r="5.5" fill="#fef08a"/><circle cx="72" cy="54" r="5.5" fill="#fef08a"/>
+          <path d="M46 72 L74 72" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
         </svg>`
       },
 
       // --- 3ばんめの せかい：水龍の 群島 ---
       {
         id: 'aquaserpent', name: 'アクアサーペント', world: 3, hp: 205, atk: 24, exp: 115, gold: 105,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="5" y="2" width="6" height="4" fill="#0284c7"/><rect x="6" y="4" width="1" height="1" fill="#fef08a"/><rect x="9" y="4" width="1" height="1" fill="#fef08a"/>
-          <rect x="4" y="6" width="8" height="4" fill="#0ea5e9"/><rect x="3" y="10" width="10" height="4" fill="#38bdf8"/>
-          <rect x="2" y="4" width="2" height="4" fill="#bae6fd"/><rect x="12" y="4" width="2" height="4" fill="#bae6fd"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_as_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M40 50 C18 42, 16 66, 36 68 Z" fill="#bae6fd"/>
+            <path d="M80 50 C102 42, 104 66, 84 68 Z" fill="#bae6fd"/>
+            <path d="M60 16 C40 16, 34 44, 42 70 C48 88, 30 90, 34 98 C56 102, 78 96, 80 70 C86 44, 80 16, 60 16 Z" fill="url(#g_as_body)"/>
+          </g>
+          <ellipse cx="48" cy="34" rx="7" ry="4" fill="#ffffff" opacity="0.5" transform="rotate(-25 48 34)"/>
+          <circle cx="49" cy="46" r="5.5" fill="#0f172a"/><circle cx="51" cy="44" r="2" fill="#fef08a"/>
+          <circle cx="71" cy="46" r="5.5" fill="#0f172a"/><circle cx="73" cy="44" r="2" fill="#fef08a"/>
+          <path d="M52 57 Q60 63 68 57" fill="none" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round"/>
         </svg>`
       },
       {
         id: 'tidalturtle', name: 'タイダルドラゴタートル', world: 3, hp: 240, atk: 27, exp: 135, gold: 125,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="3" y="3" width="10" height="6" fill="#0369a1"/><rect x="5" y="2" width="6" height="2" fill="#38bdf8"/>
-          <rect x="5" y="6" width="2" height="1" fill="#facc15"/><rect x="9" y="6" width="2" height="1" fill="#facc15"/>
-          <rect x="2" y="9" width="12" height="4" fill="#1d4ed8"/><rect x="3" y="13" width="3" height="2" fill="#60a5fa"/><rect x="10" y="13" width="3" height="2" fill="#60a5fa"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_tt_shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <rect x="28" y="80" width="16" height="16" rx="6" fill="#38bdf8"/>
+            <rect x="76" y="80" width="16" height="16" rx="6" fill="#38bdf8"/>
+            <path d="M22 78 C22 30, 98 30, 98 78 Z" fill="url(#g_tt_shell)"/>
+            <circle cx="60" cy="60" r="18" fill="#60a5fa"/>
+          </g>
+          <ellipse cx="44" cy="44" rx="10" ry="5" fill="#ffffff" opacity="0.4" transform="rotate(-25 44 44)"/>
+          <circle cx="53" cy="58" r="4.5" fill="#0f172a"/><circle cx="54.5" cy="56.5" r="1.8" fill="#ffffff"/>
+          <circle cx="67" cy="58" r="4.5" fill="#0f172a"/><circle cx="68.5" cy="56.5" r="1.8" fill="#ffffff"/>
+          <path d="M55 67 Q60 72 65 67" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
         </svg>`
       },
+      // 第3世界 追加モンスター（3倍化）
       {
-        id: 'w3_sub', name: '深海りゅうヒュドラ', world: 3, hp: 325, atk: 30, exp: 180, gold: 185,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="2" y="2" width="3" height="5" fill="#0284c7"/><rect x="6" y="1" width="4" height="6" fill="#0369a1"/><rect x="11" y="2" width="3" height="5" fill="#0284c7"/>
-          <rect x="3" y="4" width="1" height="1" fill="#facc15"/><rect x="7" y="3" width="2" height="1" fill="#ef4444"/><rect x="12" y="4" width="1" height="1" fill="#facc15"/>
-          <rect x="3" y="7" width="10" height="7" fill="#1e3a8a"/><rect x="6" y="8" width="4" height="4" fill="#22d3ee"/>
-        </svg>`
+        id: 'bubbledrake', name: 'バブルドレイク', world: 3, hp: 192, atk: 22, exp: 108, gold: 98,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><g stroke="#fff" stroke-width="3"><circle cx="60" cy="60" r="30" fill="url(#g_bd)"/></g><ellipse cx="46" cy="44" rx="8" ry="5" fill="#fff" opacity="0.55" transform="rotate(-30 46 44)"/><circle cx="50" cy="58" r="5" fill="#0f172a"/><circle cx="70" cy="58" r="5" fill="#0f172a"/><path d="M52 70 Q60 77 68 70" fill="none" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'coralcrab', name: 'コーラルクラッシャー', world: 3, hp: 218, atk: 25, exp: 122, gold: 112,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_cc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><circle cx="24" cy="48" r="14" fill="#38bdf8"/><circle cx="96" cy="48" r="14" fill="#38bdf8"/><ellipse cx="60" cy="64" rx="30" ry="22" fill="url(#g_cc)"/></g><circle cx="50" cy="58" r="4.5" fill="#0f172a"/><circle cx="70" cy="58" r="4.5" fill="#0f172a"/><path d="M53 70 Q60 75 67 70" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'mistjelly', name: 'ミストジェリー', world: 3, hp: 228, atk: 26, exp: 128, gold: 118,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_mj" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a5f3fc"/><stop offset="100%" stop-color="#0891b2"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M28 58 C28 24, 92 24, 92 58 Z" fill="url(#g_mj)"/><path d="M40 58 L36 86 M54 58 L54 90 M66 58 L66 90 M80 58 L84 86" stroke="#67e8f9" stroke-width="6" stroke-linecap="round"/></g><circle cx="48" cy="46" r="4.5" fill="#0f172a"/><circle cx="72" cy="46" r="4.5" fill="#0f172a"/></svg>`
+      },
+      {
+        id: 'abyssray', name: 'アビスマンタ', world: 3, hp: 254, atk: 29, exp: 144, gold: 136,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M60 22 L106 58 L60 88 L14 58 Z" fill="url(#g_ar)"/></g><circle cx="50" cy="54" r="4.5" fill="#fef08a"/><circle cx="70" cy="54" r="4.5" fill="#fef08a"/><path d="M54 66 Q60 72 66 66" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
       },
       {
         id: 'w3_boss', name: '水龍リヴァイア', world: 3, isWorldBoss: true, hp: 520, atk: 36, exp: 390, gold: 440,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="0" y="2" width="4" height="8" fill="#67e8f9"/><rect x="12" y="2" width="4" height="8" fill="#67e8f9"/>
-          <rect x="4" y="2" width="8" height="5" fill="#0284c7"/><rect x="3" y="0" width="2" height="3" fill="#fde047"/><rect x="11" y="0" width="2" height="3" fill="#fde047"/>
-          <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/>
-          <rect x="4" y="7" width="8" height="7" fill="#1e40af"/><rect x="6" y="8" width="4" height="4" fill="#a5f3fc"/>
+        svg: `<svg width="198" height="180" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_w3b_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
+            <linearGradient id="g_w3b_wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
+          </defs>
+          <circle cx="60" cy="56" r="46" fill="#38bdf8" opacity="0.22"/>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 44 C12 4, 2 32, 16 58 L4 74 L40 72 Z" fill="url(#g_w3b_wing)"/>
+            <path d="M78 44 C108 4, 118 32, 104 58 L116 74 L80 72 Z" fill="url(#g_w3b_wing)"/>
+            <path d="M46 24 L30 4 L52 18 L60 4 L68 18 L90 4 L74 24 Z" fill="#bae6fd"/>
+            <path d="M60 100 C32 94, 30 38, 60 20 C90 38, 88 94, 60 100 Z" fill="url(#g_w3b_body)"/>
+          </g>
+          <ellipse cx="60" cy="70" rx="16" ry="18" fill="#e0f2fe"/>
+          <circle cx="60" cy="70" r="9" fill="#0ea5e9"/><circle cx="57" cy="67" r="3" fill="#ffffff"/>
+          <path d="M43 44 L55 49 L44 52 Z" fill="#ffffff"/><path d="M77 44 L65 49 L76 52 Z" fill="#ffffff"/>
+          <circle cx="51" cy="48" r="2.2" fill="#0369a1"/><circle cx="69" cy="48" r="2.2" fill="#0369a1"/>
+        </svg>`
+      },
+      {
+        id: 'w3_sub', name: '深海りゅうヒュドラ', world: 3, hp: 330, atk: 30, exp: 190, gold: 210,
+        svg: `<svg width="136" height="122" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_w3s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M36 42 L22 20 L48 34 Z M84 42 L98 20 L72 34 Z" fill="#38bdf8"/>
+            <ellipse cx="60" cy="62" rx="28" ry="30" fill="url(#g_w3s)"/>
+          </g>
+          <circle cx="49" cy="54" r="5" fill="#fef08a"/><circle cx="71" cy="54" r="5" fill="#fef08a"/>
+          <circle cx="60" cy="72" r="7" fill="#22d3ee"/>
         </svg>`
       },
 
       // --- 4ばんめの せかい：雷龍の 天空城 ---
       {
         id: 'sparkdrake', name: 'スパークドレイク', world: 4, hp: 350, atk: 35, exp: 200, gold: 190,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="4" y="2" width="8" height="5" fill="#ca8a04"/><rect x="3" y="1" width="2" height="2" fill="#fef08a"/><rect x="11" y="1" width="2" height="2" fill="#fef08a"/>
-          <rect x="5" y="4" width="2" height="1" fill="#38bdf8"/><rect x="9" y="4" width="2" height="1" fill="#38bdf8"/>
-          <rect x="2" y="7" width="12" height="6" fill="#eab308"/><rect x="6" y="8" width="4" height="4" fill="#ffffff"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_sd_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M44 26 L36 6 L54 20 Z M76 26 L84 6 L66 20 Z" fill="#38bdf8"/>
+            <path d="M60 96 C32 96, 28 66, 38 40 C46 22, 74 22, 82 40 C92 66, 88 96, 60 96 Z" fill="url(#g_sd_body)"/>
+          </g>
+          <path d="M62 56 L52 72 L60 72 L56 88 L70 68 L62 68 Z" fill="#ffffff"/>
+          <circle cx="48" cy="48" r="5.5" fill="#1e293b"/><circle cx="50" cy="46" r="2" fill="#38bdf8"/>
+          <circle cx="72" cy="48" r="5.5" fill="#1e293b"/><circle cx="74" cy="46" r="2" fill="#38bdf8"/>
         </svg>`
       },
+      // 第4世界 追加モンスター（3倍化）
       {
-        id: 'w4_sub', name: 'サンダーワイバーン', world: 4, hp: 470, atk: 40, exp: 255, gold: 270,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="1" y="3" width="4" height="7" fill="#fde047"/><rect x="11" y="3" width="4" height="7" fill="#fde047"/>
-          <rect x="4" y="2" width="8" height="5" fill="#a16207"/><rect x="5" y="4" width="2" height="1" fill="#ef4444"/><rect x="9" y="4" width="2" height="1" fill="#ef4444"/>
-          <rect x="4" y="7" width="8" height="7" fill="#ca8a04"/><rect x="6" y="8" width="4" height="4" fill="#38bdf8"/>
-        </svg>`
+        id: 'voltslime', name: 'ボルトスライム', world: 4, hp: 330, atk: 33, exp: 188, gold: 178,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_vs" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient></defs><g stroke="#fff" stroke-width="3"><path d="M60 18 C82 42, 92 66, 90 80 C88 94, 32 94, 30 80 C28 66, 38 42, 60 18 Z" fill="url(#g_vs)"/></g><circle cx="49" cy="64" r="5" fill="#0f172a"/><circle cx="71" cy="64" r="5" fill="#0f172a"/><path d="M51 76 Q60 83 69 76" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'cloudknight', name: 'クラウドドラゴンナイト', world: 4, hp: 372, atk: 37, exp: 215, gold: 205,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_ck" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M40 48 L12 28 L22 68 L40 72 Z" fill="#fde047"/><path d="M80 48 L108 28 L98 68 L80 72 Z" fill="#fde047"/><rect x="34" y="28" width="52" height="60" rx="18" fill="url(#g_ck)"/></g><circle cx="49" cy="52" r="5" fill="#38bdf8"/><circle cx="71" cy="52" r="5" fill="#38bdf8"/><path d="M50 68 L70 68" stroke="#fde047" stroke-width="3" stroke-linecap="round"/></svg>`
       },
       {
         id: 'w4_boss', name: '雷龍バハムート', world: 4, isWorldBoss: true, hp: 750, atk: 47, exp: 580, gold: 640,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="0" y="1" width="4" height="9" fill="#fef08a"/><rect x="12" y="1" width="4" height="9" fill="#fef08a"/>
-          <rect x="4" y="2" width="8" height="5" fill="#4338ca"/><rect x="3" y="0" width="2" height="3" fill="#facc15"/><rect x="11" y="0" width="2" height="3" fill="#facc15"/>
-          <rect x="5" y="4" width="2" height="1" fill="#38bdf8"/><rect x="9" y="4" width="2" height="1" fill="#38bdf8"/>
-          <rect x="3" y="7" width="10" height="7" fill="#312e81"/><rect x="6" y="8" width="4" height="4" fill="#fde047"/>
+        svg: `<svg width="198" height="180" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_w4b_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="55%" stop-color="#312e81"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
+            <linearGradient id="g_w4b_wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#4338ca"/></linearGradient>
+          </defs>
+          <circle cx="60" cy="56" r="46" fill="#fde047" opacity="0.22"/>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 44 C10 2, 2 32, 16 58 L4 74 L40 72 Z" fill="url(#g_w4b_wing)"/>
+            <path d="M78 44 C110 2, 118 32, 104 58 L116 74 L80 72 Z" fill="url(#g_w4b_wing)"/>
+            <path d="M46 24 L28 4 L52 18 L60 4 L68 18 L92 4 L74 24 Z" fill="#fde047"/>
+            <path d="M60 100 C30 94, 30 38, 60 20 C90 38, 90 94, 60 100 Z" fill="url(#g_w4b_body)"/>
+          </g>
+          <ellipse cx="60" cy="70" rx="16" ry="18" fill="#fef08a"/>
+          <path d="M62 56 L52 72 L60 72 L56 86 L70 68 L62 68 Z" fill="#38bdf8"/>
+          <path d="M43 44 L55 49 L44 52 Z" fill="#38bdf8"/><path d="M77 44 L65 49 L76 52 Z" fill="#38bdf8"/>
+          <circle cx="51" cy="48" r="2.2" fill="#ffffff"/><circle cx="69" cy="48" r="2.2" fill="#ffffff"/>
+        </svg>`
+      },
+      {
+        id: 'w4_sub', name: 'サンダーワイバーン', world: 4, hp: 460, atk: 40, exp: 280, gold: 300,
+        svg: `<svg width="136" height="122" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_w4s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#a16207"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 46 L12 22 L20 68 L40 72 Z M78 46 L108 22 L100 68 L80 72 Z" fill="#fef08a"/>
+            <path d="M60 96 C34 94, 30 58, 42 36 C50 22, 70 22, 78 36 C90 58, 86 94, 60 96 Z" fill="url(#g_w4s)"/>
+          </g>
+          <circle cx="50" cy="48" r="5" fill="#ef4444"/><circle cx="70" cy="48" r="5" fill="#ef4444"/>
+          <path d="M62 58 L54 70 L60 70 L56 82 L68 66 L62 66 Z" fill="#38bdf8"/>
         </svg>`
       },
 
       // --- 5ばんめの せかい：創世龍の 聖域 ---
       {
         id: 'stardragon', name: 'スターダストドラゴン', world: 5, hp: 500, atk: 46, exp: 310, gold: 290,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="1" y="3" width="4" height="6" fill="#c084fc"/><rect x="11" y="3" width="4" height="6" fill="#c084fc"/>
-          <rect x="4" y="2" width="8" height="5" fill="#7e22ce"/><rect x="5" y="4" width="2" height="1" fill="#fde047"/><rect x="9" y="4" width="2" height="1" fill="#fde047"/>
-          <rect x="4" y="7" width="8" height="7" fill="#581c87"/><rect x="6" y="8" width="4" height="4" fill="#38bdf8"/>
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_std_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e879f9"/><stop offset="100%" stop-color="#581c87"/></linearGradient>
+          </defs>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 48 C14 26, 8 54, 24 68 L40 70 Z" fill="#c084fc"/>
+            <path d="M78 48 C106 26, 112 54, 96 68 L80 70 Z" fill="#c084fc"/>
+            <path d="M60 96 C34 94, 34 38, 60 20 C86 38, 86 94, 60 96 Z" fill="url(#g_std_body)"/>
+          </g>
+          <path d="M60 56 L64 66 L74 68 L64 72 L60 82 L56 72 L46 68 L56 66 Z" fill="#fde047"/>
+          <circle cx="49" cy="46" r="5" fill="#fef08a"/><circle cx="71" cy="46" r="5" fill="#fef08a"/>
         </svg>`
       },
+      // 第5世界 追加モンスター（3倍化）
       {
-        id: 'w5_sub', name: 'コスモバハムート', world: 5, hp: 660, atk: 52, exp: 380, gold: 390,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="0" y="2" width="4" height="8" fill="#38bdf8"/><rect x="12" y="2" width="4" height="8" fill="#38bdf8"/>
-          <rect x="4" y="2" width="8" height="5" fill="#4c1d95"/><rect x="3" y="0" width="2" height="3" fill="#facc15"/><rect x="11" y="0" width="2" height="3" fill="#facc15"/>
-          <rect x="4" y="7" width="8" height="7" fill="#6b21a8"/><rect x="6" y="8" width="4" height="4" fill="#f472b6"/>
-        </svg>`
+        id: 'novaslime', name: 'ノヴァスライム', world: 5, hp: 470, atk: 43, exp: 290, gold: 270,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0abfc"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient></defs><g stroke="#fff" stroke-width="3"><path d="M60 18 C84 44, 92 66, 90 80 C88 94, 32 94, 30 80 C28 66, 36 44, 60 18 Z" fill="url(#g_ns)"/></g><circle cx="49" cy="64" r="5" fill="#fef08a"/><circle cx="71" cy="64" r="5" fill="#fef08a"/><path d="M52 76 Q60 83 68 76" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'galaxydrake', name: 'ギャラクシードレイク', world: 5, hp: 530, atk: 49, exp: 332, gold: 312,
+        svg: `<svg width="132" height="120" viewBox="0 0 120 110"><defs><linearGradient id="g_gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#3b0764"/></linearGradient></defs><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M40 48 C14 20, 8 52, 24 68 L40 70 Z" fill="#fde047"/><path d="M80 48 C106 20, 112 52, 96 68 L80 70 Z" fill="#fde047"/><ellipse cx="60" cy="60" rx="24" ry="30" fill="url(#g_gd)"/></g><circle cx="50" cy="48" r="5" fill="#fff"/><circle cx="70" cy="48" r="5" fill="#fff"/><path d="M60 62 L63 68 L70 70 L63 72 L60 78 L57 72 L50 70 L57 68 Z" fill="#fde047"/></svg>`
       },
       {
         id: 'w5_boss', name: 'そうせい龍神オメガ', world: 5, isWorldBoss: true, isTimeAttack: true, hp: 1020, atk: 58, exp: 999, gold: 999,
-        svg: `<svg width="110" height="100" viewBox="0 0 16 16" shape-rendering="crispEdges">
-          <rect x="4" y="0" width="8" height="2" fill="#fde047"/><rect x="0" y="1" width="4" height="10" fill="#facc15"/><rect x="12" y="1" width="4" height="10" fill="#facc15"/>
-          <rect x="4" y="2" width="8" height="5" fill="#ffffff"/><rect x="5" y="4" width="2" height="1" fill="#ef4444"/><rect x="9" y="4" width="2" height="1" fill="#ef4444"/>
-          <rect x="3" y="7" width="10" height="7" fill="#312e81"/><rect x="6" y="8" width="4" height="4" fill="#38bdf8"/>
-          <rect x="4" y="14" width="8" height="2" fill="#fde047"/>
+        svg: `<svg width="198" height="180" viewBox="0 0 120 110">
+          <defs>
+            <linearGradient id="g_om_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#c084fc"/><stop offset="100%" stop-color="#312e81"/></linearGradient>
+            <linearGradient id="g_om_wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+          </defs>
+          <circle cx="60" cy="54" r="50" fill="#fde047" opacity="0.24"/>
+          <g stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 42 C6 0, 0 32, 16 58 L2 76 L42 72 Z" fill="url(#g_om_wing)"/>
+            <path d="M78 42 C114 0, 120 32, 104 58 L118 76 L78 72 Z" fill="url(#g_om_wing)"/>
+            <path d="M44 22 L24 2 L50 16 L60 0 L70 16 L96 2 L76 22 Z" fill="#fde047"/>
+            <path d="M60 102 C28 96, 28 36, 60 18 C92 36, 92 96, 60 102 Z" fill="url(#g_om_body)"/>
+          </g>
+          <ellipse cx="60" cy="70" rx="17" ry="19" fill="#fef9c3"/>
+          <path d="M60 54 L65 65 L76 68 L65 73 L60 86 L55 73 L44 68 L55 65 Z" fill="#38bdf8"/>
+          <path d="M42 42 L55 48 L43 52 Z" fill="#ef4444"/><path d="M78 42 L65 48 L77 52 Z" fill="#ef4444"/>
+          <circle cx="50" cy="47" r="2.5" fill="#ffffff"/><circle cx="70" cy="47" r="2.5" fill="#ffffff"/>
+        </svg>`
+      },
+      {
+        id: 'w5_sub', name: 'コスモバハムート', world: 5, hp: 620, atk: 50, exp: 420, gold: 450,
+        svg: `<svg width="136" height="122" viewBox="0 0 120 110">
+          <defs><linearGradient id="g_w5s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs>
+          <g stroke="#fff" stroke-width="3" stroke-linejoin="round">
+            <path d="M42 46 L10 22 L20 68 L40 72 Z M78 46 L110 22 L100 68 L80 72 Z" fill="#38bdf8"/>
+            <path d="M60 98 C34 94, 30 58, 42 36 C50 22, 70 22, 78 36 C90 58, 86 94, 60 98 Z" fill="url(#g_w5s)"/>
+          </g>
+          <circle cx="50" cy="48" r="5" fill="#fef08a"/><circle cx="70" cy="48" r="5" fill="#fef08a"/>
+          <circle cx="60" cy="70" r="8" fill="#f472b6"/>
         </svg>`
       }
     ];
@@ -1474,6 +1651,52 @@
     }
 
     function parseResurrectionSpell(rawInput) {
+      // テスト用ショートカット：「テスト2」〜「テスト5」（全角・半角数字、スペース有無に対応）
+      const shortcutMatch = String(rawInput || '')
+        .replace(/[\s　]/g, '')
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .match(/^テスト([2-5])$/);
+      if (shortcutMatch) {
+        const targetWorld = Number(shortcutMatch[1]);
+        const lvByWorld = { 2: 5, 3: 8, 4: 11, 5: 14 };
+        const wIdxByWorld = { 2: 3, 3: 5, 4: 7, 5: 9 };
+        const sIdxByWorld = { 2: 2, 3: 3, 4: 4, 5: 5 };
+        const lv = lvByWorld[targetWorld];
+        const wp = ALL_WEAPONS[wIdxByWorld[targetWorld]] || ALL_WEAPONS[0];
+        const sh = ALL_SHIELDS[sIdxByWorld[targetWorld]] || ALL_SHIELDS[0];
+        const maxHp = 40 + (lv - 1) * 10;
+        const maxMp = 15 + (lv - 1) * 3;
+        let nextExp = 20;
+        for (let l = 1; l < lv; l++) nextExp = Math.floor(nextExp * 1.38);
+        const cleared = [];
+        for (let w = 1; w < targetWorld; w++) cleared.push(w);
+
+        return {
+          currentWorld: targetWorld,
+          unlockedWorld: targetWorld,
+          clearedWorlds: cleared,
+          lv,
+          maxHp,
+          hp: maxHp,
+          maxMp,
+          mp: maxMp,
+          baseAtk: 14 + (lv - 1) * 4,
+          baseDef: 3 + (lv - 1) * 2,
+          weaponAtk: wp.atk,
+          weaponName: wp.name,
+          shieldDef: sh.def,
+          shieldName: sh.name,
+          exp: 0,
+          nextExp,
+          gold: 300 * targetWorld,
+          maxGold: 300 * targetWorld,
+          totalCorrect: 0,
+          maxStreak: 0,
+          critCount: 0,
+          totalWins: 0
+        };
+      }
+
       const cleaned = rawInput
         .replace(/[\s　・\-]/g, '')
         .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
@@ -1583,6 +1806,7 @@
       nextExp: 20,
       gold: 30,
       maxGold: 30,
+      potions: 0,
 
       defeatCounts: {},
       openedChests: [],
@@ -1645,6 +1869,7 @@
           weaponAtk: state.weaponAtk, weaponName: state.weaponName,
           shieldDef: state.shieldDef, shieldName: state.shieldName,
           exp: state.exp, nextExp: state.nextExp, gold: state.gold, maxGold: state.maxGold,
+          potions: state.potions,
           defeatCounts: state.defeatCounts,
           openedChests: state.openedChests,
           defeatedBosses: state.defeatedBosses,
@@ -1673,6 +1898,7 @@
           weaponAtk: d.weaponAtk || 0, weaponName: d.weaponName || 'ひのきのぼう',
           shieldDef: d.shieldDef || 0, shieldName: d.shieldName || 'ぬののふく',
           exp: d.exp || 0, nextExp: d.nextExp || 20, gold: d.gold ?? 30, maxGold: d.maxGold ?? 30,
+          potions: d.potions ?? 0,
           defeatCounts: d.defeatCounts || {},
           openedChests: d.openedChests || [],
           defeatedBosses: d.defeatedBosses || [],
@@ -1714,7 +1940,7 @@
         currentWorld: 1, unlockedWorld: 1, clearedWorlds: [], currentMap: 'world',
         lv: 1, hp: 40, maxHp: 40, mp: 15, maxMp: 15,
         baseAtk: 14, baseDef: 3, weaponAtk: 0, weaponName: 'ひのきのぼう', shieldDef: 0, shieldName: 'ぬののふく',
-        exp: 0, nextExp: 20, gold: 30, maxGold: 30,
+        exp: 0, nextExp: 20, gold: 30, maxGold: 30, potions: 0,
         defeatCounts: {}, openedChests: [], defeatedBosses: [], litOrbs: [],
         totalWins: 0, totalCorrect: 0, totalAttempts: 0, currentStreak: 0, maxStreak: 0, critCount: 0,
         usedProblemKeys: []
@@ -1845,46 +2071,59 @@
       const litCount = [1, 2, 3].filter(i => state.litOrbs.includes(`w${state.currentWorld}_orb${i}`)).length;
       document.getElementById('worldBadge').textContent = `${wData.badge}（龍玉 ${litCount}/3）`;
 
+      const orbBadge = document.getElementById('orbStatusBadge');
+      if (orbBadge) {
+        const orbIcons = [1, 2, 3].map(i => {
+          const isLit = state.litOrbs.includes(`w${state.currentWorld}_orb${i}`);
+          return isLit
+            ? `<svg class="w-[1.05cqw] h-[1.05cqw] inline-block drop-shadow-[0_0_4px_#38bdf8]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/><circle cx="9" cy="9" r="2.8" fill="#ffffff"/></svg>`
+            : `<svg class="w-[1.05cqw] h-[1.05cqw] inline-block opacity-45" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#334155" stroke="#94a3b8" stroke-width="2"/></svg>`;
+        }).join('');
+        orbBadge.innerHTML = `<span>龍玉 :</span><span class="inline-flex items-center gap-[0.3cqw]">${orbIcons}</span><span class="text-white">(${litCount}/3)</span>`;
+      }
+
+      const areaNameEl = document.getElementById('areaName');
+      const areaDescEl = document.getElementById('areaMathDesc');
+      const miniLabelEl = document.getElementById('minimapLabel');
       if (state.currentMap === 'town') {
-        document.getElementById('areaName').textContent = wData.townName;
-        document.getElementById('areaMathDesc').textContent = 'やどや(ぜんかいふく＆じゅもん)・龍神かじ屋・村人からわり算のコツがきけるよ！';
-        return;
+        areaNameEl.textContent = wData.townName;
+        areaDescEl.textContent = '龍神かじ屋・やどや・たびびとから 情報を 集めよう！';
+        if (miniLabelEl) miniLabelEl.textContent = 'まちの ちず';
+      } else if (state.currentMap === 'cave') {
+        areaNameEl.textContent = wData.caveName;
+        areaDescEl.textContent = wData.mathDesc;
+        if (miniLabelEl) miniLabelEl.textContent = 'どうくつ ちず';
+      } else {
+        if (isInRemainderIsland() && state.currentWorld <= 4) {
+          areaNameEl.textContent = '南東の 龍尾島（あまりの島）';
+          areaDescEl.textContent = '⚠️ この 島の モンスターは「あまりのある わり算」を だしてくるぞ！';
+        } else {
+          areaNameEl.textContent = wData.name;
+          areaDescEl.textContent = wData.mathDesc;
+        }
+        if (miniLabelEl) miniLabelEl.textContent = '龍爪群島ちず';
       }
-      if (state.currentMap === 'cave') {
-        document.getElementById('areaName').textContent = wData.caveName;
-        document.getElementById('areaMathDesc').textContent = 'どうくつの おくには たからばこと 強大な 龍族が ねむっている！（わり切れる問題）';
-        return;
-      }
-
-      if (isInRemainderIsland() && state.currentWorld <= 4) {
-        document.getElementById('areaName').textContent = `${wData.name}【南東の龍尾島：あまりの島】`;
-        document.getElementById('areaMathDesc').textContent = '⚠️ ここは「あまりの 龍尾島」！ わり切れない（あまりのある）問題が でるぞ！';
-        return;
-      }
-
-      document.getElementById('areaName').textContent = wData.name;
-      document.getElementById('areaMathDesc').textContent = wData.mathDesc;
     }
 
-    function setMapMessage(htmlText) {
-      document.getElementById('mapMessage').innerHTML = htmlText;
+    function setMapMessage(msg) {
+      const el = document.getElementById('mapMessage');
+      if (el) el.innerHTML = msg.replace(/\n/g, '<br>');
     }
 
-    function switchMap(mapName, nx, ny) {
+    function switchMap(mapKey, x, y) {
       sfx.stairs();
-      state.currentMap = mapName;
-      state.px = nx;
-      state.py = ny;
-      state.renderX = nx;
-      state.renderY = ny;
+      state.currentMap = mapKey;
+      state.px = x;
+      state.py = y;
+      state.renderX = x;
+      state.renderY = y;
+      state.stepCount = 0;
       updateAreaBanner();
-      document.getElementById('minimapLabel').textContent =
-        mapName === 'world' ? '龍爪群島ちず' : (mapName === 'town' ? '町のちず' : 'どうくつちず');
     }
 
     function isAnyModalOpen() {
-      return !document.getElementById('modalCollection').classList.contains('hidden') ||
-             !document.getElementById('modalShop').classList.contains('hidden') ||
+      return !document.getElementById('modalShop').classList.contains('hidden') ||
+             !document.getElementById('modalCollection').classList.contains('hidden') ||
              !document.getElementById('modalWorldSelect').classList.contains('hidden') ||
              !document.getElementById('modalSpellShow').classList.contains('hidden') ||
              !document.getElementById('modalSpellInput').classList.contains('hidden');
@@ -1892,17 +2131,15 @@
 
     function tryMove(dx, dy) {
       if (state.screen !== 'map' || isAnyModalOpen()) return;
-
       if (dx < 0) state.dir = 'left';
       else if (dx > 0) state.dir = 'right';
       else if (dy < 0) state.dir = 'up';
       else if (dy > 0) state.dir = 'down';
 
-      const nx = state.px + dx;
-      const ny = state.py + dy;
       const mapObj = MAPS[state.currentMap];
       const wData = WORLDS[state.currentWorld - 1];
-
+      const nx = state.px + dx;
+      const ny = state.py + dy;
       if (nx < 0 || ny < 0 || nx >= mapObj.w || ny >= mapObj.h) {
         sfx.bump();
         return;
@@ -2509,10 +2746,13 @@
         const owned = (item.type === 'weapon' && state.weaponAtk >= item.power) ||
                       (item.type === 'shield' && state.shieldDef >= item.power);
         const canBuy = state.gold >= item.price && !owned;
+        const potionBadge = item.type === 'potion'
+          ? ` <span class="text-[0.95cqw] text-lime-300 font-normal">（もっている数: ${state.potions || 0}）</span>`
+          : '';
         return `
           <div class="border-2 ${owned ? 'border-slate-600 bg-slate-900/60' : 'border-white bg-slate-900'} rounded-xl p-[0.9cqw] flex justify-between items-center">
             <div>
-              <div class="text-[1.25cqw] font-bold ${owned ? 'text-slate-400' : 'text-amber-300'}">${item.name}</div>
+              <div class="text-[1.25cqw] font-bold ${owned ? 'text-slate-400' : 'text-amber-300'}">${item.name}${potionBadge}</div>
               <div class="text-[1cqw] text-slate-300">${item.desc}</div>
             </div>
             <button onclick="buyShopItem('${item.id}')" ${canBuy ? '' : 'disabled'}
@@ -2542,14 +2782,17 @@
         state.shieldDef = item.power;
         state.shieldName = item.name;
       } else if (item.type === 'potion') {
-        state.hp = state.maxHp;
-        state.mp = state.maxMp;
+        state.potions = (state.potions || 0) + 1;
       }
 
       saveGame();
       updateHUD();
       renderShopItems();
-      document.getElementById('shopFeedback').textContent = `✨「${item.name}」を こうにゅうした！ ありがとう！`;
+      if (item.type === 'potion') {
+        document.getElementById('shopFeedback').textContent = `✨「${item.name}」を こうにゅうした！（もっている数: ${state.potions}こ）バトル中に つかえるよ！`;
+      } else {
+        document.getElementById('shopFeedback').textContent = `✨「${item.name}」を こうにゅうした！ ありがとう！`;
+      }
     }
 
     function openWorldSelectModal() {
@@ -2560,21 +2803,19 @@
         const cleared = state.clearedWorlds.includes(w.id);
         const isCurrent = w.id === state.currentWorld;
         return `
-          <div class="border-2 ${isCurrent ? 'border-amber-300 bg-slate-800' : (unlocked ? 'border-white bg-slate-900' : 'border-slate-700 bg-slate-950 opacity-50')} rounded-xl p-[0.8cqw] flex justify-between items-center">
+          <div class="border-2 ${isCurrent ? 'border-amber-300 bg-slate-800' : (unlocked ? 'border-white bg-slate-900' : 'border-slate-700 bg-slate-950 opacity-55')} rounded-xl p-[0.9cqw] flex items-center justify-between gap-[1cqw]">
             <div>
-              <div class="flex items-center gap-[0.6cqw]">
-                <span class="font-bold text-[1.2cqw] ${unlocked ? 'text-amber-300' : 'text-slate-500'}">${w.badge}「${w.name}」</span>
-                ${cleared ? '<span class="bg-emerald-500 text-black text-[0.9cqw] font-bold px-[0.5cqw] rounded">クリアずみ</span>' : ''}
-                ${isCurrent ? '<span class="bg-cyan-400 text-black text-[0.9cqw] font-bold px-[0.5cqw] rounded">いまココ</span>' : ''}
+              <div class="text-[1.2cqw] font-bold ${isCurrent ? 'text-amber-300' : 'text-white'}">
+                ${w.badge} ${w.name} ${cleared ? '👑クリア' : ''}
               </div>
-              <div class="text-[0.98cqw] text-slate-300 mt-[0.2cqw]">${unlocked ? w.mathDesc : 'まえの 龍島の ボスを たおすと ひらかれるよ！'}</div>
+              <div class="text-[0.95cqw] text-slate-300">${w.mathDesc}</div>
             </div>
-            <button onclick="selectWorldFromModal(${w.id})" ${unlocked && !isCurrent ? '' : 'disabled'}
-              class="px-[1.1cqw] py-[0.5cqw] rounded-lg font-bold text-[1.1cqw] retro-btn ${
-                isCurrent ? 'bg-slate-700 text-cyan-300' :
-                (unlocked ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-900 text-slate-600')
+            <button onclick="selectWorldFromModal(${w.id})" ${unlocked ? '' : 'disabled'}
+              class="px-[1.1cqw] py-[0.5cqw] rounded-lg font-bold text-[1.05cqw] shrink-0 retro-btn ${
+                isCurrent ? 'bg-cyan-400 text-black' :
+                (unlocked ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-800 text-slate-500 border border-slate-700')
               }">
-              ${isCurrent ? 'たんけん中' : (unlocked ? 'この 龍島へ' : '🔒 まだ いけない')}
+              ${isCurrent ? 'いまここ' : (unlocked ? 'いく！' : '🔒 未かいほう')}
             </button>
           </div>
         `;
@@ -2587,265 +2828,162 @@
       document.getElementById('modalWorldSelect').classList.add('hidden');
     }
 
-    function selectWorldFromModal(worldNum) {
+    function selectWorldFromModal(worldId) {
+      if (worldId > state.unlockedWorld) return;
       closeWorldSelectModal();
-      enterWorld(worldNum);
+      enterWorld(worldId);
     }
 
     // =========================================================
-    // 11. わり算の筆算ステップ解析エンジン＆教科書準拠問題生成
+    // 11. わり算の筆算問題ジェネレーター（全5ワールド対応）
     // =========================================================
     function randInt(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
-    function buildDivisionSteps(dividendStr, divisor, decimalPlaces = 0, padZeros = 0) {
-      let fullDividendStr = dividendStr;
-      for (let i = 0; i < padZeros; i++) {
-        fullDividendStr += '0';
-      }
-
+    function buildDivisionProblemData(dividend, divisor, decimalPlaces = 0) {
+      const dividendStr = String(dividend);
+      const divisorStr = String(divisor);
+      const padZeros = 0;
+      const fullDividendStr = dividendStr;
       const numCols = fullDividendStr.length;
-      const digits = fullDividendStr.split('').map(Number);
-
-      let firstIdx = 0;
-      let curVal = digits[0];
-      while (curVal < divisor && firstIdx + 1 < numCols) {
-        if (decimalPlaces > 0 && firstIdx === numCols - decimalPlaces - 1) {
-          break;
-        }
-        firstIdx++;
-        curVal = curVal * 10 + digits[firstIdx];
-      }
 
       const cycles = [];
+      const leadingZeros = [];
       let rem = 0;
-      for (let c = firstIdx; c < numCols; c++) {
-        const broughtDigit = digits[c];
-        const target = (c === firstIdx) ? curVal : (rem * 10 + broughtDigit);
+      let started = false;
+
+      for (let c = 0; c < numCols; c++) {
+        const broughtDigit = Number(fullDividendStr[c]);
+        const target = rem * 10 + broughtDigit;
         const q = Math.floor(target / divisor);
+
+        if (!started && q === 0 && c < numCols - 1) {
+          if (decimalPlaces > 0 && c === numCols - decimalPlaces - 1) {
+            leadingZeros.push(c);
+          }
+          rem = target;
+          continue;
+        }
+
+        started = true;
         const prod = q * divisor;
         const nextRem = target - prod;
-
         cycles.push({
           colIdx: c,
+          broughtDigit: String(broughtDigit),
           target,
-          targetStr: String(target),
           q,
           prod,
           prodStr: String(prod),
           rem: nextRem,
-          remStr: String(nextRem),
-          broughtDigit: (c === firstIdx) ? null : broughtDigit
+          remStr: String(nextRem)
         });
         rem = nextRem;
       }
 
-      const leadingZeros = [];
-      if (decimalPlaces > 0) {
-        const intLen = numCols - decimalPlaces;
-        for (let c = 0; c < firstIdx; c++) {
-          if (c >= intLen - 1) {
-            leadingZeros.push(c);
-          }
-        }
+      if (cycles.length === 0) {
+        cycles.push({
+          colIdx: numCols - 1,
+          broughtDigit: fullDividendStr[numCols - 1],
+          target: dividend,
+          q: 0,
+          prod: 0,
+          prodStr: '0',
+          rem: dividend,
+          remStr: String(dividend)
+        });
       }
 
       return {
-        dividendStr,
-        fullDividendStr,
+        dividend,
         divisor,
-        divisorStr: String(divisor),
-        decimalPlaces,
+        dividendStr,
+        divisorStr,
+        fullDividendStr,
         padZeros,
         numCols,
-        cycles,
+        decimalPlaces,
         leadingZeros,
-        finalRem: rem
+        cycles
       };
     }
 
     function createUniqueDivisionProblem(worldNum, cmd) {
-      const wantRemainder = (worldNum <= 4) && isInRemainderIsland() && (cmd === 'attack');
-      let spec = null;
+      const allowRemainder = isInRemainderIsland() && worldNum <= 4 && cmd === 'attack';
+      const isEasy = (cmd === 'defend' || cmd === 'hoimi');
+      let dividend = 72;
+      let divisor = 3;
+      let decimalPlaces = 0;
+      let key = '';
 
-      for (let attempt = 0; attempt < 60; attempt++) {
-        spec = generateDivisionSpec(worldNum, cmd, wantRemainder);
-        const key = `${spec.dividendStr}/${spec.divisor}/${spec.padZeros || 0}/${wantRemainder ? 'R' : 'E'}`;
-        if (!state.usedProblemKeys.includes(key)) {
-          state.usedProblemKeys.push(key);
-          if (state.usedProblemKeys.length > 25) state.usedProblemKeys.shift();
-          break;
+      for (let attempt = 0; attempt < 25; attempt++) {
+        if (worldNum === 1 || isEasy) {
+          // (2けた)÷(1けた)
+          divisor = randInt(2, 9);
+          if (allowRemainder) {
+            const q = randInt(3, 18);
+            const r = randInt(1, divisor - 1);
+            dividend = q * divisor + r;
+            if (dividend < 10 || dividend > 99) {
+              const q2 = Math.max(2, Math.floor((randInt(20, 89)) / divisor));
+              dividend = Math.min(99, q2 * divisor + randInt(1, divisor - 1));
+            }
+          } else {
+            const qMin = Math.max(2, Math.ceil(12 / divisor));
+            const qMax = Math.floor(99 / divisor);
+            dividend = divisor * randInt(qMin, Math.max(qMin, qMax));
+          }
+          decimalPlaces = 0;
+        } else if (worldNum === 2) {
+          // (3けた)÷(1けた)
+          divisor = randInt(2, 9);
+          if (allowRemainder) {
+            const qMin = Math.ceil(100 / divisor);
+            const qMax = Math.floor(990 / divisor);
+            dividend = divisor * randInt(qMin, qMax) + randInt(1, divisor - 1);
+          } else {
+            const qMin = Math.ceil(100 / divisor);
+            const qMax = Math.floor(999 / divisor);
+            dividend = divisor * randInt(qMin, qMax);
+          }
+          decimalPlaces = 0;
+        } else if (worldNum === 3) {
+          // (2〜3けた)÷(2けた) 商が1けた
+          divisor = randInt(12, 49);
+          const q = randInt(2, 9);
+          if (allowRemainder) {
+            dividend = divisor * q + randInt(1, Math.min(divisor - 1, 9));
+          } else {
+            dividend = divisor * q;
+          }
+          decimalPlaces = 0;
+        } else if (worldNum === 4) {
+          // (3〜4けた)÷(2けた) 商が2〜3けた
+          divisor = randInt(11, 35);
+          const q = randInt(12, 45);
+          if (allowRemainder) {
+            dividend = divisor * q + randInt(1, Math.min(divisor - 1, 9));
+          } else {
+            dividend = divisor * q;
+          }
+          decimalPlaces = 0;
+        } else {
+          // 第5世界：小数のわり算（わり切れる）
+          divisor = randInt(2, 9);
+          decimalPlaces = 1;
+          const q = randInt(12, 95);
+          dividend = divisor * q;
         }
+
+        key = `${dividend}_${divisor}_${decimalPlaces}`;
+        if (!state.usedProblemKeys.includes(key)) break;
       }
 
-      return buildDivisionSteps(spec.dividendStr, spec.divisor, spec.decimalPlaces || 0, spec.padZeros || 0);
-    }
+      state.usedProblemKeys.push(key);
+      if (state.usedProblemKeys.length > 30) state.usedProblemKeys.shift();
 
-    function generateDivisionSpec(worldNum, cmd, wantRemainder = false) {
-      // ぼうぎょ・ホイミはどの世界・どの島でもやさしい (2けた)÷(1けた) わり切れる筆算
-      if (cmd === 'defend' || cmd === 'hoimi') {
-        const d = randInt(2, 6);
-        const q1 = randInt(1, 3);
-        const q0 = randInt(1, 4);
-        const q = q1 * 10 + q0;
-        const n = q * d;
-        if (n >= 24 && n <= 98) return { dividendStr: String(n), divisor: d };
-        return { dividendStr: '72', divisor: 3 };
-      }
-
-      // ベホイミは (3けた)÷(1けた) わり切れる筆算
-      if (cmd === 'behoimi') {
-        const d = randInt(3, 7);
-        const q = randInt(112, 245);
-        const n = q * d;
-        if (n >= 336 && n <= 980) return { dividendStr: String(n), divisor: d };
-        return { dividendStr: '834', divisor: 3 };
-      }
-
-      if (worldNum === 1) {
-        // 第1世界：(2けた)÷(1けた)
-        if (wantRemainder) {
-          // 南東の龍尾島専用：あまりのある筆算（教科書P.40〜41）
-          const pairs = [
-            [93,4],[73,5],[94,8],[80,6],[75,2],[79,4],[76,3],[85,7],[74,4],[55,2],[82,4],
-            [83,4],[62,3],[95,9],[61,3],[89,4],[67,5],[91,6],[58,3],[87,4],[71,3]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        } else {
-          // 他の島・洞窟・ボス専用：わり切れる筆算（教科書P.38〜41）
-          const pairs = [
-            [72,3],[68,4],[96,6],[84,7],[57,3],[80,5],[75,3],[52,2],[65,5],[78,3],[81,3],[96,4],[76,4],[84,6],
-            [68,2],[84,4],[69,3],[96,3],[48,4],[36,3],[64,2],[99,3],[62,2],[90,6],[85,5],[91,7],[98,7]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        }
-      } else if (worldNum === 2) {
-        // 第2世界：(3けた)÷(1けた)（教科書P.42〜44）
-        if (wantRemainder) {
-          // 南東の龍尾島専用：あまりのある3けた÷1けた
-          const pairs = [
-            [638,3],[877,6],[928,3],[667,4],[242,3],[245,8],[363,4],[243,6],[203,9],[352,5],[352,7],
-            [745,3],[518,4],[419,6],[625,3],[815,4],[539,5],[467,7],[715,8]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        } else {
-          // 他の島・洞窟・ボス専用：わり切れる3けた÷1けた
-          const pairs = [
-            [834,3],[314,2],[753,3],[515,5],[756,4],[848,8],
-            [642,6],[627,3],[405,5],[816,4],[927,9],[618,6],[535,5],
-            [252,6],[156,4],[534,6],[329,7],[216,4],[315,5],[432,8],[288,6],[378,9]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        }
-      } else if (worldNum === 3) {
-        // 第3世界：(2けた・3けた)÷(2けた) 商が1けた（教科書P.106〜109）
-        if (wantRemainder) {
-          // 南東の龍尾島専用：あまりのある2けたわる数
-          const pairs = [
-            [69,17],[175,32],[155,46],[110,35],[314,43],[318,52],[280,45],[154,28],[302,36],[247,29],
-            [85,21],[94,31],[145,24],[198,35],[265,42],[189,26],[215,34],[290,48]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        } else {
-          // 他の島・洞窟・ボス専用：わり切れる2けたわる数
-          const pairs = [
-            [96,32],[96,24],[84,21],[36,12],[99,33],[75,25],[76,38],[92,23],[82,41],[69,23],[78,39],[72,24],[87,29],
-            [175,35],[124,31],[486,54],[110,55],[249,83],[238,34],[182,26],
-            [252,36],[168,28],[324,36],[52,13],[294,49],[75,15],[522,58],[200,25],[105,15],[215,43]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        }
-      } else if (worldNum === 4) {
-        // 第4世界：商が2けた・3けたになる (3けた・4けた)÷(2けた)（教科書P.110〜112）
-        if (wantRemainder) {
-          // 南東の龍尾島専用：あまりのある商が2けた・3けた
-          const pairs = [
-            [730,24],[550,26],[832,37],[314,13],[683,34],[861,28],[692,63],
-            [785,36],[500,35],[836,32],[473,15],[1485,26],[6451,36],[615,24],[890,32],[465,18]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        } else {
-          // 他の島・洞窟・ボス専用：わり切れる商が2けた・3けた
-          const pairs = [
-            [552,24],[672,32],[768,24],[825,25],[950,19],[884,34],[828,12],
-            [576,24],[792,36],[648,18],[912,38],[735,21],[864,27],
-            [9646,26],[2795,13],[1674,18],[5497,23],[4452,53]
-          ];
-          const [n, d] = pairs[randInt(0, pairs.length - 1)];
-          return { dividendStr: String(n), divisor: d };
-        }
-      } else {
-        // 第5世界：小数のわり算の筆算（教科書4年下 P.41〜47：すべてわり切れる）
-        const p = randInt(1, 4);
-        if (p === 1) {
-          // 小数÷1けた整数（例: 7.2÷3, 37.5÷5, 3.26÷2, 7.5÷3, 7.8÷6, 8.4÷4, 18.4÷4, 51.2÷8, 7.38÷6, 5.7÷3, 6.8÷2, 54.6÷7, 68.4÷6）
-          const list = [
-            { dividendStr: '72', divisor: 3, decimalPlaces: 1 },
-            { dividendStr: '375', divisor: 5, decimalPlaces: 1 },
-            { dividendStr: '326', divisor: 2, decimalPlaces: 2 },
-            { dividendStr: '75', divisor: 3, decimalPlaces: 1 },
-            { dividendStr: '78', divisor: 6, decimalPlaces: 1 },
-            { dividendStr: '84', divisor: 4, decimalPlaces: 1 },
-            { dividendStr: '184', divisor: 4, decimalPlaces: 1 },
-            { dividendStr: '512', divisor: 8, decimalPlaces: 1 },
-            { dividendStr: '738', divisor: 6, decimalPlaces: 2 },
-            { dividendStr: '57', divisor: 3, decimalPlaces: 1 },
-            { dividendStr: '68', divisor: 2, decimalPlaces: 1 },
-            { dividendStr: '546', divisor: 7, decimalPlaces: 1 },
-            { dividendStr: '684', divisor: 6, decimalPlaces: 1 }
-          ];
-          return list[randInt(0, list.length - 1)];
-        } else if (p === 2) {
-          // 商が1より小さい小数（例: 4.92÷6, 2.24÷7, 6.72÷8, 2.28÷3, 0.92÷4, 3.36÷6, 4.65÷5, 7.04÷8）
-          const list = [
-            { dividendStr: '492', divisor: 6, decimalPlaces: 2 },
-            { dividendStr: '224', divisor: 7, decimalPlaces: 2 },
-            { dividendStr: '672', divisor: 8, decimalPlaces: 2 },
-            { dividendStr: '228', divisor: 3, decimalPlaces: 2 },
-            { dividendStr: '092', divisor: 4, decimalPlaces: 2 },
-            { dividendStr: '336', divisor: 6, decimalPlaces: 2 },
-            { dividendStr: '465', divisor: 5, decimalPlaces: 2 },
-            { dividendStr: '704', divisor: 8, decimalPlaces: 2 }
-          ];
-          return list[randInt(0, list.length - 1)];
-        } else if (p === 3) {
-          // 小数÷2けた整数（例: 98.7÷21, 31.5÷45, 2.45÷35, 59.8÷23, 64.6÷38, 78.2÷17, 4.8÷12, 9.46÷43, 35.4÷59, 28.5÷15, 36.8÷46）
-          const list = [
-            { dividendStr: '987', divisor: 21, decimalPlaces: 1 },
-            { dividendStr: '315', divisor: 45, decimalPlaces: 1 },
-            { dividendStr: '245', divisor: 35, decimalPlaces: 2 },
-            { dividendStr: '598', divisor: 23, decimalPlaces: 1 },
-            { dividendStr: '646', divisor: 38, decimalPlaces: 1 },
-            { dividendStr: '782', divisor: 17, decimalPlaces: 1 },
-            { dividendStr: '48', divisor: 12, decimalPlaces: 1 },
-            { dividendStr: '946', divisor: 43, decimalPlaces: 2 },
-            { dividendStr: '354', divisor: 59, decimalPlaces: 1 },
-            { dividendStr: '285', divisor: 15, decimalPlaces: 1 },
-            { dividendStr: '368', divisor: 46, decimalPlaces: 1 }
-          ];
-          return list[randInt(0, list.length - 1)];
-        } else {
-          // わり進む筆算（0をつけたして割り切る：15.6÷8, 9.4÷8, 2.6÷4, 50÷4, 16.2÷12, 3.8÷8, 32.1÷25）
-          const list = [
-            { dividendStr: '156', divisor: 8, decimalPlaces: 1, padZeros: 1 },
-            { dividendStr: '94', divisor: 8, decimalPlaces: 1, padZeros: 2 },
-            { dividendStr: '26', divisor: 4, decimalPlaces: 1, padZeros: 1 },
-            { dividendStr: '50', divisor: 4, decimalPlaces: 0, padZeros: 1 },
-            { dividendStr: '162', divisor: 12, decimalPlaces: 1, padZeros: 1 },
-            { dividendStr: '38', divisor: 8, decimalPlaces: 1, padZeros: 2 },
-            { dividendStr: '321', divisor: 25, decimalPlaces: 1, padZeros: 1 }
-          ];
-          return list[randInt(0, list.length - 1)];
-        }
-      }
+      return buildDivisionProblemData(dividend, divisor, decimalPlaces);
     }
 
     function formatDividendDisplay(prob) {
@@ -2870,6 +3008,7 @@
     }
 
     function startBattle(monster, bossObj) {
+      if (!monster) monster = MONSTERS[0];
       sfx.encounter();
       keysDown['ArrowUp'] = keysDown['ArrowDown'] = keysDown['ArrowLeft'] = keysDown['ArrowRight'] = false;
       touchDir = null;
@@ -2903,6 +3042,7 @@
           : `${monster.name} が あらわれた！\nどうする？`;
         setBattleMessage(intro);
         closeSpellMenu();
+        closeItemMenu();
         setBattlePhase('command');
       }, 420);
     }
@@ -2926,6 +3066,7 @@
     function openSpellMenu() {
       if (state.battlePhase !== 'command') return;
       sfx.beep();
+      closeItemMenu();
       const spells = [
         { id: 'hoimi',    name: 'ホイミ',         mp: 3, reqLv: 1, desc: 'わり算で HPを 70 かいふく' },
         { id: 'gira',     name: 'ドラゴンブレス', mp: 4, reqLv: 3, desc: 'けいさんなしで かならず 45 ダメージ！' },
@@ -2958,7 +3099,59 @@
 
     function closeSpellMenu() {
       document.getElementById('spellSubMenu').classList.add('hidden');
-      document.getElementById('commandHintBox').classList.remove('hidden');
+      if (document.getElementById('itemSubMenu').classList.contains('hidden')) {
+        document.getElementById('commandHintBox').classList.remove('hidden');
+      }
+    }
+
+    function openItemMenu() {
+      if (state.battlePhase !== 'command') return;
+      sfx.beep();
+      closeSpellMenu();
+      const count = state.potions || 0;
+      const grid = document.getElementById('itemButtonsGrid');
+      grid.innerHTML = `
+        <button onclick="usePotionInBattle()" ${count > 0 ? '' : 'disabled'}
+          class="border ${count > 0 ? 'border-lime-300 hover:bg-slate-800 text-white' : 'border-slate-700 text-slate-500'} rounded-lg p-[0.8cqw] text-left retro-btn">
+          <div class="flex justify-between font-bold text-[1.2cqw]">
+            <span class="${count > 0 ? 'text-lime-300' : 'text-slate-500'}">やくそうセット</span>
+            <span>のこり ${count} こ</span>
+          </div>
+          <div class="text-[0.98cqw] text-slate-300">HP と MP が ぜんかいふく する！</div>
+        </button>
+      `;
+      document.getElementById('itemSubMenu').classList.remove('hidden');
+      document.getElementById('commandHintBox').classList.add('hidden');
+    }
+
+    function closeItemMenu() {
+      document.getElementById('itemSubMenu').classList.add('hidden');
+      if (document.getElementById('spellSubMenu').classList.contains('hidden')) {
+        document.getElementById('commandHintBox').classList.remove('hidden');
+      }
+    }
+
+    function usePotionInBattle() {
+      if (state.battlePhase !== 'command') return;
+      if ((state.potions || 0) <= 0) {
+        sfx.error();
+        setBattleMessage('やくそうセットを もっていない！\n町の 龍神かじ屋で かうことが できるよ！');
+        return;
+      }
+      closeItemMenu();
+      state.potions -= 1;
+      state.hp = state.maxHp;
+      state.mp = state.maxMp;
+      sfx.heal();
+      saveGame();
+      updateBattleUI();
+      updateHUD();
+      setBattleMessage(`💚 やくそうセットを つかった！\nゆうしゃの HP と MP が ぜんかいふく した！（のこり ${state.potions}こ）`);
+
+      setBattlePhase('enemy_turn');
+      setTimeout(() => {
+        if (state.battlePhase === 'enemy_turn' && state.screen === 'battle') enemyTurn();
+      }, 1250);
     }
 
     function castSpell(spellId, mpCost) {
@@ -2998,6 +3191,7 @@
       if (state.battlePhase !== 'command') return;
       sfx.beep();
       closeSpellMenu();
+      closeItemMenu();
 
       if (cmd === 'run') {
         if (state.activeBoss) {
@@ -3107,9 +3301,24 @@
     }
 
     function updateKeypadMode() {
-      const isCarry = (state.focusedField === 'carry');
-      document.getElementById('normalKeypadGrid').classList.toggle('hidden', isCarry);
-      document.getElementById('carryKeypadWrap').classList.toggle('hidden', !isCarry);
+      document.getElementById('normalKeypadGrid').classList.remove('hidden');
+      document.getElementById('carryKeypadWrap').classList.add('hidden');
+    }
+
+    function pickCarryMemoVal(val) {
+      if (state.battlePhase !== 'math') return;
+      sfx.cursor();
+      const idx = state.currentCycleIdx;
+      const inp = state.cycleInputs[idx];
+      const cy = state.divProblem.cycles[idx];
+      const isTwoDigitDivisor = state.divProblem.divisor >= 10;
+
+      inp.carry = val;
+      if (val !== '') {
+        state.focusedField = 'prod';
+        state.focusedSubPos = isTwoDigitDivisor ? Math.max(0, cy.prodStr.length - 2) : 0;
+      }
+      renderDivisionBoard();
     }
 
     function renderDivisionBoard() {
@@ -3718,6 +3927,10 @@
       const wData = WORLDS[clearedWorldNum - 1];
       const isFinal = clearedWorldNum === 5;
 
+      if (isFinal) {
+        startGrandEndingBgm();
+      }
+
       state.screen = 'ending';
       state.pendingNextWorld = isFinal ? 5 : clearedWorldNum + 1;
 
@@ -3858,23 +4071,23 @@
       c.fillStyle = '#ffffff';
       c.strokeStyle = '#d97706';
       c.lineWidth = 4;
-      c.fillRect(490, 595, 950, 260);
-      c.strokeRect(490, 595, 950, 260);
+      c.fillRect(460, 590, 1020, 275);
+      c.strokeRect(460, 590, 1020, 275);
 
       c.textAlign = 'left';
       c.fillStyle = '#92400e';
       c.font = 'bold 28px "DotGothic16", sans-serif';
-      c.fillText('📊 ぼうけんと がくしゅうの きろく', 530, 645);
+      c.fillText('📊 ぼうけんと がくしゅうの きろく', 495, 642);
 
       c.fillStyle = '#1e293b';
-      c.font = 'bold 30px "DotGothic16", sans-serif';
-      c.fillText(`・ゆうしゃレベル ： Lv.${state.lv}`, 530, 700);
-      c.fillText(`・といた ひっ算の 数 ： ${state.totalCorrect} もん（せいかいりつ ${accuracy}%）`, 530, 750);
-      c.fillText(`・さいだい れんぞくせいかい ： ${state.maxStreak} れんぞく`, 530, 800);
+      c.font = 'bold 24px "DotGothic16", sans-serif';
+      c.fillText(`・ゆうしゃレベル ： Lv.${state.lv}`, 495, 700);
+      c.fillText(`・といた ひっ算 ： ${state.totalCorrect}もん (せいかいりつ ${accuracy}%)`, 495, 755);
+      c.fillText(`・さいだい れんぞく ： ${state.maxStreak}れんぞく`, 495, 810);
 
-      c.fillText(`・かいしんの いちげき ： ${state.critCount} かい`, 1030, 700);
-      c.fillText(`・クリアした 龍島 ： ${state.clearedWorlds.length} / 5 龍島`, 1030, 750);
-      c.fillText(`・たおした モンスター ： ${state.totalWins} たい`, 1030, 800);
+      c.fillText(`・かいしんの いちげき ： ${state.critCount}かい`, 1030, 700);
+      c.fillText(`・クリアした 龍島 ： ${state.clearedWorlds.length} / 5 龍島`, 1030, 755);
+      c.fillText(`・たおした モンスター ： ${state.totalWins}たい`, 1030, 810);
 
       const now = new Date();
       const dateStr = `${now.getFullYear()}年 ${now.getMonth() + 1}月 ${now.getDate()}日`;
@@ -3886,17 +4099,17 @@
       c.textAlign = 'right';
       c.fillStyle = '#92400e';
       c.font = 'bold 32px "DotGothic16", sans-serif';
-      c.fillText('筆算ブレイド おうりつ 龍神ギルド', 1320, 965);
+      c.fillText('筆算ブレイド おうりつ 龍神ギルド', 1310, 965);
 
       c.save();
       c.translate(1395, 945);
       c.rotate(-0.12);
       c.strokeStyle = '#dc2626';
       c.lineWidth = 5;
-      c.strokeRect(-48, -48, 96, 96);
+      c.strokeRect(-58, -48, 116, 96);
       c.fillStyle = '#dc2626';
       c.textAlign = 'center';
-      c.font = 'bold 24px "DotGothic16", sans-serif';
+      c.font = 'bold 20px "DotGothic16", sans-serif';
       c.fillText('龍神ゆうしゃ', 0, -8);
       c.fillText('にんてい', 0, 26);
       c.restore();
@@ -3914,6 +4127,7 @@
     }
 
     function proceedAfterEnding() {
+      stopGrandEndingBgm();
       sfx.beep();
       document.getElementById('modeEnding').classList.add('hidden');
       document.getElementById('modeMap').classList.remove('hidden');
@@ -3981,10 +4195,42 @@
       document.getElementById('hudWeapon').textContent = state.weaponName;
       document.getElementById('hudShield').textContent = state.shieldName;
 
+      const potCount = state.potions || 0;
+      const hudPotEl = document.getElementById('hudPotionCount');
+      if (hudPotEl) hudPotEl.textContent = potCount;
+      const btnMapPot = document.getElementById('btnMapPotion');
+      if (btnMapPot) {
+        btnMapPot.classList.toggle('opacity-50', potCount <= 0);
+      }
+
       document.getElementById('hudClearedCount').textContent = state.clearedWorlds.length;
       const discoveredCount = Object.keys(state.defeatCounts).filter(k => state.defeatCounts[k] > 0).length;
       document.getElementById('hudZukan').textContent = discoveredCount;
+      const zukanTotalEl = document.getElementById('hudZukanTotal');
+      if (zukanTotalEl) zukanTotalEl.textContent = MONSTERS.length;
       applyWindowDangerStyle(document.getElementById('mapStatusWin'), state.hp, state.maxHp);
+    }
+
+    function usePotionOnMap() {
+      if (state.screen !== 'map' || isAnyModalOpen()) return;
+      const potCount = state.potions || 0;
+      if (potCount <= 0) {
+        sfx.error();
+        setMapMessage('🌿 やくそうセットを もっていない！ 町の 龍神かじ屋で かうことが できるよ！');
+        return;
+      }
+      if (state.hp >= state.maxHp && state.mp >= state.maxMp) {
+        sfx.beep();
+        setMapMessage('HP と MP は すでに まんたんだよ！');
+        return;
+      }
+      state.potions -= 1;
+      state.hp = state.maxHp;
+      state.mp = state.maxMp;
+      sfx.heal();
+      saveGame();
+      updateHUD();
+      setMapMessage(`💚 やくそうセットを つかった！ HP と MP が ぜんかいふく した！（のこり ${state.potions}こ）`);
     }
 
     function updateBattleUI() {
@@ -3995,6 +4241,8 @@
       document.getElementById('btlMp').textContent = state.mp;
       document.getElementById('btlMaxMp').textContent = state.maxMp;
       document.getElementById('btlStreak').textContent = state.currentStreak;
+      const btlPotEl = document.getElementById('btlPotionCount');
+      if (btlPotEl) btlPotEl.textContent = state.potions || 0;
       applyWindowDangerStyle(document.getElementById('battleStatusWin'), state.hp, state.maxHp);
 
       const pct = Math.max(0, Math.min(100, (state.enemyHp / state.enemyMaxHp) * 100));
@@ -4108,7 +4356,8 @@
           if (e.key === '1') selectBattleCommand('attack');
           if (e.key === '2') openSpellMenu();
           if (e.key === '3') selectBattleCommand('defend');
-          if (e.key === '4') selectBattleCommand('run');
+          if (e.key === '4') openItemMenu();
+          if (e.key === '5') selectBattleCommand('run');
         } else if (state.battlePhase === 'math') {
           if (e.key >= '0' && e.key <= '9') {
             e.preventDefault();
